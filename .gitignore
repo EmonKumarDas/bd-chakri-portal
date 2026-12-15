@@ -23,3 +23,5 @@ Thumbs.db
 
 assets/youtube/sample-short/
 tmp_short/
+
+.wrangler/
