@@ -22,10 +22,17 @@ import type {
 } from "./types";
 import type { FetchJobsParams } from "./api";
 
-const PROJECT_ID = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || "";
+const PROJECT_ID =
+  process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || "bd-chakri-portal-2026";
+const API_KEY =
+  process.env.NEXT_PUBLIC_FIREBASE_API_KEY ||
+  "AIzaSyC23h6toxdWdUfaslMcL8agsLdFDh3mW6o";
+const APP_ID =
+  process.env.NEXT_PUBLIC_FIREBASE_APP_ID ||
+  "1:148277129589:web:89b425afbb662c75d9a33c";
 
 export function isFirestoreConfigured(): boolean {
-  return Boolean(PROJECT_ID && process.env.NEXT_PUBLIC_FIREBASE_API_KEY);
+  return Boolean(PROJECT_ID && API_KEY);
 }
 
 let cachedApp: FirebaseApp | null = null;
@@ -39,7 +46,7 @@ function getDb(): Firestore {
       existing.length > 0
         ? existing[0]
         : initializeApp({
-            apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
+            apiKey: API_KEY,
             authDomain:
               process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN ||
               `${PROJECT_ID}.firebaseapp.com`,
@@ -47,7 +54,7 @@ function getDb(): Firestore {
             storageBucket:
               process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET ||
               `${PROJECT_ID}.firebasestorage.app`,
-            appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
+            appId: APP_ID,
           });
   }
   cachedDb = getFirestore(cachedApp);
