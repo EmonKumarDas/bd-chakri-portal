@@ -67,6 +67,26 @@ export interface FetchJobsParams {
 export async function fetchJobs(
   params: FetchJobsParams = {}
 ): Promise<JobsListResponse> {
+  // In the browser, always use same-origin /api/jobs so pagination & filters work
+  // instantaneously on all mobile SIM networks without fragile client Firestore WebChannels.
+  if (typeof window !== "undefined") {
+    const sp = new URLSearchParams();
+    if (params.type && params.type !== "all") sp.set("type", params.type);
+    if (params.q && params.q.trim()) sp.set("q", params.q.trim());
+    if (params.edu && params.edu !== "all") sp.set("edu", params.edu);
+    if (params.deadline && params.deadline !== "all") sp.set("deadline", params.deadline);
+    if (params.hot) sp.set("hot", "true");
+    if (params.online) sp.set("online", "true");
+    if (params.page) sp.set("page", String(params.page));
+    if (params.limit) sp.set("limit", String(params.limit));
+
+    const qs = sp.toString();
+    const res = await fetch(`/api/jobs${qs ? `?${qs}` : ""}`);
+    if (res.ok) {
+      return res.json();
+    }
+  }
+
   if (isFirestoreConfigured()) {
     try {
       const res = await fetchJobsFromFirestore(params);
