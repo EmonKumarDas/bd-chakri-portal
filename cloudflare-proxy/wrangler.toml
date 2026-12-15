@@ -1,0 +1,4 @@
+name = "bd-chakri-portal"
+main = "worker.js"
+compatibility_date = "2025-12-01"
+workers_dev = true
