@@ -20,3 +20,6 @@ synced.json
 .DS_Store
 Thumbs.db
 .firebase/
+
+assets/youtube/sample-short/
+tmp_short/

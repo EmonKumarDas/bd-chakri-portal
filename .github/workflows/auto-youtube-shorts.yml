@@ -1,0 +1,66 @@
+name: Automated Bangla Job Shorts (YouTube 6x Daily)
+
+on:
+  schedule:
+    # 6 times daily at peak Bangladesh hours (max free YouTube API quota: 6 x 1600 = 9600 / 10000 units/day):
+    # 02:00 UTC (8 AM), 05:00 UTC (11 AM), 08:00 UTC (2 PM),
+    # 11:00 UTC (5 PM), 14:00 UTC (8 PM), 16:00 UTC (10 PM) BST
+    - cron: "0 2,5,8,11,14,16 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: auto-youtube-shorts
+  cancel-in-progress: false
+
+jobs:
+  generate-and-upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install FFmpeg & Bengali fonts
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-noto-core fonts-noto-extra
+
+      - name: Install Python & Node dependencies
+        run: |
+          pip install --quiet edge-tts google-api-python-client google-auth google-auth-oauthlib
+          npm install --no-save firebase-admin
+
+      - name: Generate Broadcast-Quality Bangla Job Short (1080x1920)
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL || 'https://bd-chakri-portal.vercel.app' }}
+        run: node scripts/youtube/generate-short.mjs tmp_short
+
+      - name: Upload Short to YouTube Channel (@BDChakriPortal2026)
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          YOUTUBE_PRIVACY: "public"
+        run: python3 scripts/youtube/upload-youtube.py tmp_short/metadata.json
+
+      - name: Save rendered Short MP4 as downloadable artifact (also ready for Facebook Reels)
+        uses: actions/upload-artifact@v4
+        with:
+          name: bangla-job-short-${{ github.run_number }}
+          path: |
+            tmp_short/short.mp4
+            tmp_short/metadata.json
+          retention-days: 7
