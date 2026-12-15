@@ -24,7 +24,8 @@ function getBaseUrl(): string {
 export async function fetchDashboard(): Promise<DashboardResponse> {
   if (isFirestoreConfigured()) {
     try {
-      return await fetchDashboardFromFirestore();
+      const res = await fetchDashboardFromFirestore();
+      if (res.types.length > 0 && res.total_cached > 0) return res;
     } catch (err) {
       console.warn("Firestore dashboard fallback to Rust API:", err);
     }
@@ -39,7 +40,8 @@ export async function fetchDashboard(): Promise<DashboardResponse> {
 export async function fetchJobTypes(): Promise<TypesResponse> {
   if (isFirestoreConfigured()) {
     try {
-      return await fetchTypesFromFirestore();
+      const res = await fetchTypesFromFirestore();
+      if (res.data.length > 0) return res;
     } catch (err) {
       console.warn("Firestore types fallback to Rust API:", err);
     }
@@ -67,7 +69,8 @@ export async function fetchJobs(
 ): Promise<JobsListResponse> {
   if (isFirestoreConfigured()) {
     try {
-      return await fetchJobsFromFirestore(params);
+      const res = await fetchJobsFromFirestore(params);
+      if (res.meta.total > 0) return res;
     } catch (err) {
       console.warn("Firestore jobs fallback to Rust API:", err);
     }
@@ -96,7 +99,8 @@ export async function fetchJobDetail(
 ): Promise<JobDetailResponse | null> {
   if (isFirestoreConfigured()) {
     try {
-      return await fetchJobDetailFromFirestore(slug);
+      const res = await fetchJobDetailFromFirestore(slug);
+      if (res) return res;
     } catch (err) {
       console.warn("Firestore detail fallback to Rust API:", err);
     }
