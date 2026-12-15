@@ -340,8 +340,11 @@ async function main() {
 
   const post = generateBlogPost(slot, jobs, liveStats, dhaka);
 
-  // Save full article to blogs/{slug}
-  await db.collection("blogs").doc(post.slug).set(post, { merge: true });
+  // Save full article to both blogs/{slug} and meta/blog_{slug}
+  await Promise.all([
+    db.collection("blogs").doc(post.slug).set(post, { merge: true }),
+    db.collection("meta").doc(`blog_${post.slug}`).set(post, { merge: true }),
+  ]);
 
   // Update lightweight meta/blogs_index (keep latest 120 blog summaries sorted newest first)
   const summary = {

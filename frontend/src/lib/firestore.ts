@@ -301,7 +301,7 @@ export async function fetchBlogDetailFromFirestore(
 ): Promise<{ blog: BlogDetail; related: BlogSummary[] } | null> {
   const db = getDb();
   const [snap, allBlogs] = await Promise.all([
-    getDoc(doc(db, "blogs", slug)),
+    getDoc(doc(db, "meta", `blog_${slug}`)),
     fetchBlogsFromFirestore(),
   ]);
   if (!snap.exists()) return null;

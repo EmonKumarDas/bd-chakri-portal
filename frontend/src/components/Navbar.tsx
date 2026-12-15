@@ -124,6 +124,7 @@ export function Navbar({ savedCountOverride }: { savedCountOverride?: number }) 
         <div className="flex items-center gap-2">
           <Link
             href="/saved-jobs"
+            aria-label="চাকরি ট্র্যাকার"
             className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-semibold transition-colors ${
               pathname === "/saved-jobs"
                 ? "border-red-300 bg-red-50 text-red-700"
