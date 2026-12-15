@@ -307,62 +307,70 @@ STRICT RULES:
 REAL LIVE CIRCULARS DATA:
 ${JSON.stringify(compactJobs, null, 2)}`;
 
-  const endpoint =
-    "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent";
+  const modelsToTry = [
+    "gemini-flash-latest",
+    "gemini-2.5-flash",
+    "gemini-2.5-flash-lite",
+  ];
 
-  try {
-    const resp = await fetch(endpoint, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-goog-api-key": apiKey,
-      },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: {
-          temperature: 0.7,
-          responseMimeType: "application/json",
+  for (const model of modelsToTry) {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+    try {
+      const resp = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey,
         },
-      }),
-    });
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: {
+            temperature: 0.7,
+            responseMimeType: "application/json",
+          },
+        }),
+      });
 
-    if (!resp.ok) {
-      console.warn(`Gemini API returned ${resp.status} — falling back to template.`);
-      return basePost;
+      if (!resp.ok) {
+        const errBody = await resp.text().catch(() => "");
+        console.warn(`Gemini (${model}) returned ${resp.status}: ${errBody.slice(0, 220)}`);
+        continue;
+      }
+
+      const data = await resp.json();
+      const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!rawText) {
+        console.warn(`Empty Gemini (${model}) response — trying next.`);
+        continue;
+      }
+
+      const parsed = JSON.parse(rawText);
+      if (!parsed.title || !parsed.content_html || parsed.content_html.length < 300) {
+        console.warn(`Incomplete Gemini (${model}) JSON — trying next.`);
+        continue;
+      }
+
+      const combinedHtml = `${sanitizeAiHtml(parsed.content_html)}<h2>এক নজরে সংশ্লিষ্ট চলমান সার্কুলারসমূহ</h2>${buildJobsTable(basePost.contextJobs || [])}`;
+
+      console.log(`Successfully generated unique Bengali SEO article with ${model}!`);
+      return {
+        ...basePost,
+        title: String(parsed.title).trim(),
+        excerpt: String(parsed.excerpt || basePost.excerpt).trim(),
+        reading_minutes: Number(parsed.reading_minutes) || 5,
+        tags:
+          Array.isArray(parsed.tags) && parsed.tags.length > 0
+            ? parsed.tags.slice(0, 6).map(String)
+            : basePost.tags,
+        content_html: combinedHtml,
+      };
+    } catch (err) {
+      console.warn(`Gemini (${model}) error:`, err.message);
     }
-
-    const data = await resp.json();
-    const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!rawText) {
-      console.warn("Empty Gemini response — falling back to template.");
-      return basePost;
-    }
-
-    const parsed = JSON.parse(rawText);
-    if (!parsed.title || !parsed.content_html || parsed.content_html.length < 300) {
-      console.warn("Incomplete Gemini JSON — falling back to template.");
-      return basePost;
-    }
-
-    // Append our clean verified live jobs table at the end so readers always have clickable structured data
-    const combinedHtml = `${sanitizeAiHtml(parsed.content_html)}<h2>এক নজরে সংশ্লিষ্ট চলমান সার্কুলারসমূহ</h2>${buildJobsTable(basePost.contextJobs || [])}`;
-
-    console.log("Successfully generated unique Bengali SEO article with Gemini 2.5 Flash!");
-    return {
-      ...basePost,
-      title: String(parsed.title).trim(),
-      excerpt: String(parsed.excerpt || basePost.excerpt).trim(),
-      reading_minutes: Number(parsed.reading_minutes) || 5,
-      tags:
-        Array.isArray(parsed.tags) && parsed.tags.length > 0
-          ? parsed.tags.slice(0, 6).map(String)
-          : basePost.tags,
-      content_html: combinedHtml,
-    };
-  } catch (err) {
-    console.warn("Gemini generation error — falling back to template:", err.message);
-    return basePost;
   }
+
+  console.warn("All Gemini models failed — falling back to structured template.");
+  return basePost;
 }
 
 async function main() {
