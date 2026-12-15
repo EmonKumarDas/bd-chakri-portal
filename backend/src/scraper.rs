@@ -8,13 +8,17 @@ use crate::models::{
 };
 use chrono::{NaiveDateTime, Utc};
 use futures::future::join_all;
+use regex::Regex;
 use reqwest::Client;
 use std::collections::HashMap;
+use std::sync::OnceLock;
 use std::time::Instant;
 use tracing::{info, warn};
 
 const SOURCE_API_BASE: &str = "https://bdgovtjob.net/wp-json/wp/v2";
 const SOURCE_STATS_URL: &str = "https://bdgovtjob.net/wp-content/uploads/bdg-job-stats.json";
+const BD_GOVT_EMBLEM_URL: &str =
+    "https://bdgovtjob.net/wp-content/uploads/2026/10/Bangladesh-Government-Logo-BD-Govt-Logo-192x192.png";
 
 #[derive(Debug, Default)]
 pub struct AppCache {
@@ -101,6 +105,46 @@ async fn fetch_live_stats(client: &Client) -> LiveSiteStats {
     }
 }
 
+/// Scrape crisp 192x192 organization logos from bdgovtjob.net listing pages (post-<id> => logo URL)
+async fn fetch_org_logo_map(client: &Client) -> HashMap<u64, String> {
+    static CARD_LOGO_RE: OnceLock<Regex> = OnceLock::new();
+    let re = CARD_LOGO_RE.get_or_init(|| {
+        Regex::new(
+            r#"(?is)<article[^>]+id="post-(\d+)"[^>]*>.*?<div class="bdg-card-media[^"]*"[^>]*>.*?<img[^>]+src="(https?://[^"]+)""#,
+        )
+        .expect("valid regex")
+    });
+
+    let pages = vec![
+        "https://bdgovtjob.net/".to_string(),
+        "https://bdgovtjob.net/page/2/".to_string(),
+        "https://bdgovtjob.net/category/bank-jobs/".to_string(),
+        "https://bdgovtjob.net/category/defence-job-circular/".to_string(),
+        "https://bdgovtjob.net/category/ngo-job-circular/".to_string(),
+    ];
+
+    let futures = pages.into_iter().map(|url| async move {
+        match client.get(&url).send().await {
+            Ok(r) if r.status().is_success() => r.text().await.unwrap_or_default(),
+            _ => String::new(),
+        }
+    });
+
+    let html_pages = join_all(futures).await;
+    let mut map = HashMap::new();
+    for html in html_pages {
+        for caps in re.captures_iter(&html) {
+            if let (Some(id_m), Some(url_m)) = (caps.get(1), caps.get(2)) {
+                if let Ok(id) = id_m.as_str().parse::<u64>() {
+                    map.entry(id).or_insert_with(|| url_m.as_str().to_string());
+                }
+            }
+        }
+    }
+    info!("Extracted {} organization logos from bdgovtjob.net", map.len());
+    map
+}
+
 fn is_published_recently(iso_date: &str) -> bool {
     let now = Utc::now().naive_utc();
     if let Ok(dt) = NaiveDateTime::parse_from_str(iso_date, "%Y-%m-%dT%H:%M:%S") {
@@ -111,7 +155,7 @@ fn is_published_recently(iso_date: &str) -> bool {
     }
 }
 
-fn transform_post(post: WpPost) -> StoredJob {
+fn transform_post(post: WpPost, logo_map: &HashMap<u64, String>) -> StoredJob {
     let title = decode_title(&post.title.rendered);
     let (primary_type, types) = classify_types(&post.categories);
     let primary_def = find_type_def(&primary_type);
@@ -131,13 +175,24 @@ fn transform_post(post: WpPost) -> StoredJob {
     let sanitized_html = sanitize_content_html(&post.content.rendered);
     let images = extract_images(&sanitized_html);
 
-    let featured_image = post
-        .embedded
-        .as_ref()
-        .and_then(|e| e.featured_media.as_ref())
-        .and_then(|list| list.first())
-        .and_then(|m| m.source_url.clone())
-        .or_else(|| images.first().cloned());
+    // Prefer crisp organization logo scraped from card listing, then WP featured media, then BD Govt emblem for govt jobs
+    let featured_image = logo_map
+        .get(&post.id)
+        .cloned()
+        .or_else(|| {
+            post.embedded
+                .as_ref()
+                .and_then(|e| e.featured_media.as_ref())
+                .and_then(|list| list.first())
+                .and_then(|m| m.source_url.clone())
+        })
+        .or_else(|| {
+            if primary_type == "government" || primary_type == "defence" {
+                Some(BD_GOVT_EMBLEM_URL.to_string())
+            } else {
+                images.first().cloned()
+            }
+        });
 
     let plain_text = extract_clean_summary(&sanitized_html, 1800);
     let summary_text = extract_clean_summary(&sanitized_html, 200);
@@ -207,14 +262,17 @@ pub async fn sync_from_source(client: &Client) -> AppCache {
 
     let cat_future = fetch_categories(client);
     let live_future = fetch_live_stats(client);
+    let logo_future = fetch_org_logo_map(client);
     let post_futures = urls.into_iter().map(|u| fetch_posts_url(client, u));
-    let (wp_cat_counts, live_stats, batches) =
-        tokio::join!(cat_future, live_future, join_all(post_futures));
+    let (wp_cat_counts, live_stats, logo_map, batches) =
+        tokio::join!(cat_future, live_future, logo_future, join_all(post_futures));
 
     let mut dedup: HashMap<u64, StoredJob> = HashMap::new();
     for batch in batches {
         for post in batch {
-            dedup.entry(post.id).or_insert_with(|| transform_post(post));
+            dedup
+                .entry(post.id)
+                .or_insert_with(|| transform_post(post, &logo_map));
         }
     }
 

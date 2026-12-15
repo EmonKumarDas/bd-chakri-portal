@@ -56,10 +56,10 @@ export function JobCard({ job, isSaved, onToggleSave }: JobCardProps) {
 
   return (
     <article className="group relative flex gap-3.5 rounded-[14px] border border-[#e2e8f0] bg-white p-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-all hover:border-[#93c5fd] hover:shadow-[0_4px_14px_rgba(30,115,190,0.08)] sm:gap-4 sm:p-4">
-      {/* Left Logo / Thumbnail */}
+      {/* Left Organization Logo / Thumbnail */}
       <Link
         href={`/jobs/${job.slug}`}
-        className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[#e3e9f2] bg-[#f8fafc] sm:h-[72px] sm:w-[72px]"
+        className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[#e3e9f2] bg-white p-1.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] sm:h-[72px] sm:w-[72px]"
       >
         {job.image_url ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -67,7 +67,8 @@ export function JobCard({ job, isSaved, onToggleSave }: JobCardProps) {
             src={job.image_url}
             alt={job.title}
             loading="lazy"
-            className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
+            referrerPolicy="no-referrer"
+            className="h-full w-full object-contain transition-transform duration-200 group-hover:scale-105"
           />
         ) : (
           <Briefcase className="h-7 w-7 text-[#1e73be]" />

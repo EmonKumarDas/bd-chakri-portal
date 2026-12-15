@@ -5,7 +5,6 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   Bell,
-  Briefcase,
   CheckCircle2,
   Flame,
   Heart,
@@ -62,12 +61,30 @@ export function Navbar({ savedCountOverride }: { savedCountOverride?: number }) 
       <div className="mx-auto flex max-w-[1220px] items-center justify-between gap-3 px-4 py-3 sm:px-6">
         {/* Site Brand */}
         <Link href="/" className="flex items-center gap-2.5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#1e73be] text-white shadow-sm">
-            <Briefcase className="h-5 w-5" />
-          </div>
+          <svg
+            viewBox="0 0 48 48"
+            className="h-10 w-10 shrink-0 drop-shadow-sm"
+            aria-hidden="true"
+          >
+            {/* Green Magnifying Glass Rim & Handle */}
+            <circle cx="21" cy="21" r="16" fill="#006A4E" />
+            <circle cx="21" cy="21" r="12.5" fill="#ffffff" />
+            <circle cx="21" cy="21" r="9.8" fill="#F42A41" />
+            {/* Stylized Bangladesh Silhouette Emblem */}
+            <path
+              d="M18.5 14.5c1.8-.4 3.5.3 4.6 1.6.9 1.1 1.6 2.7 1.3 4.2-.2 1.2-1 2.2-.8 3.4.2 1.1 1.1 2 .9 3.1-.3 1.2-1.8 1.5-2.8 1.1-1-.4-1.5-1.5-2.3-2.2-.8-.7-2-.8-2.6-1.7-.7-1-.4-2.5-.9-3.6-.5-1.2-1.6-2-1.4-3.3.2-1.3 1.5-2.1 2.7-2.4.4-.1.9-.2 1.3-.2z"
+              fill="#FDE047"
+            />
+            <path
+              d="M32.5 32.5L43 43"
+              stroke="#006A4E"
+              strokeWidth="5.5"
+              strokeLinecap="round"
+            />
+          </svg>
           <div className="leading-tight">
             <span className="block text-lg font-bold tracking-tight text-[#0f172a]">
-              বিডি সরকারি চাকরি
+              সরকারি <span className="text-[#006A4E]">চাকরি</span>
             </span>
             <span className="block text-[11px] font-medium text-[#64748b]">
               সকল সরকারি ও বেসরকারি নিয়োগ বিজ্ঞপ্তি

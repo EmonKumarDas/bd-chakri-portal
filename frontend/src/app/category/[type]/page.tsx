@@ -17,7 +17,7 @@ import {
 import { Navbar } from "../../../components/Navbar";
 import { Footer } from "../../../components/Footer";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
 
 export async function generateMetadata({
   params,

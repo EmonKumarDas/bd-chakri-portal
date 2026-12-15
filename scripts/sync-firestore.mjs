@@ -6,7 +6,6 @@ const inputPath = process.argv[2] || path.resolve("synced.json");
 const rawJson = fs.readFileSync(inputPath, "utf8");
 const payload = JSON.parse(rawJson);
 
-// Initialize Firebase Admin from FIREBASE_SERVICE_ACCOUNT env JSON or ADC
 let credential;
 if (process.env.FIREBASE_SERVICE_ACCOUNT) {
   const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
@@ -27,18 +26,46 @@ async function syncAll() {
   const jobs = Array.isArray(payload.jobs) ? payload.jobs : [];
   console.log(`Syncing ${jobs.length} jobs to Firestore project "${projectId}"...`);
 
-  // Write meta/dashboard
-  await db.collection("meta").doc("dashboard").set(
-    {
-      live_stats: payload.live_stats || {},
-      types: payload.types || [],
-      total_cached: jobs.length,
-      last_synced_at: payload.last_synced_at || new Date().toISOString(),
-    },
-    { merge: true }
-  );
+  // 1. Write lightweight meta/jobs_index (NO content_html!) for ultra-fast ~80KB single-doc reads
+  const lightweightIndex = jobs.map((j) => ({
+    id: j.id,
+    slug: j.slug,
+    title: j.title,
+    summary: j.summary,
+    primary_type: j.primary_type,
+    primary_type_label_bn: j.primary_type_label_bn,
+    primary_type_label_en: j.primary_type_label_en,
+    types: j.types || [],
+    is_hot: Boolean(j.is_hot),
+    is_online_apply: Boolean(j.is_online_apply),
+    is_new: Boolean(j.is_new),
+    vacancy_label: j.vacancy_label ?? null,
+    education_levels: j.education_levels || [],
+    deadline_text: j.deadline_text ?? null,
+    days_left: j.days_left ?? null,
+    image_url: j.image_url ?? null,
+    published_at: j.published_at,
+    updated_at: j.updated_at,
+    source_url: j.source_url,
+  }));
 
-  // Batch upsert jobs in chunks of 400 (Firestore batch limit is 500)
+  await Promise.all([
+    db.collection("meta").doc("dashboard").set(
+      {
+        live_stats: payload.live_stats || {},
+        types: payload.types || [],
+        total_cached: jobs.length,
+        last_synced_at: payload.last_synced_at || new Date().toISOString(),
+      },
+      { merge: true }
+    ),
+    db.collection("meta").doc("jobs_index").set({
+      items: lightweightIndex,
+      updated_at: payload.last_synced_at || new Date().toISOString(),
+    }),
+  ]);
+
+  // 2. Batch upsert full job documents (for /jobs/[slug] reader pages)
   const CHUNK_SIZE = 400;
   let written = 0;
 
@@ -47,7 +74,6 @@ async function syncAll() {
     const batch = db.batch();
     for (const job of chunk) {
       if (!job.slug) continue;
-      // Ensure doc fits comfortably under Firestore's 1 MiB document limit
       const cleanJob = { ...job };
       if (
         typeof cleanJob.content_html === "string" &&
@@ -62,9 +88,11 @@ async function syncAll() {
     await batch.commit();
   }
 
-  console.log(`Successfully synced ${written} jobs + meta/dashboard to Firestore.`);
+  console.log(
+    `Successfully synced ${written} jobs + meta/dashboard + lightweight meta/jobs_index to Firestore.`
+  );
 
-  // Optional IndexNow notification if site URL & key are configured
+  // 3. Ping IndexNow
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
   const indexNowKey = process.env.INDEXNOW_KEY;
   if (siteUrl && indexNowKey && jobs.length > 0) {

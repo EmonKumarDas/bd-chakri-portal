@@ -4,7 +4,7 @@ import { fetchJobs, formatBengaliDate, toBnDigits } from "../../lib/api";
 import { Navbar } from "../../components/Navbar";
 import { Footer } from "../../components/Footer";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
 
 export default async function NoticeBoardPage() {
   const res = await fetchJobs({ type: "exam-notice", limit: 30, page: 1 });
