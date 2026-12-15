@@ -41,7 +41,7 @@ function getDhakaNow() {
     year: "numeric",
   }).format(now);
   return {
-    isoDate: datePart, // YYYY-MM-DD
+    isoDate: datePart,
     hour: parseInt(hourPart || "9", 10),
     dayOfWeek: now.getDay(),
     bnDate,
@@ -64,6 +64,13 @@ function escapeHtml(str) {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
+}
+
+function sanitizeAiHtml(html) {
+  return String(html || "")
+    .replace(/<(script|iframe|object|embed|style|form)[^>]*>[\s\S]*?<\/\1>/gi, "")
+    .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*')/gi, "")
+    .replace(/(href|src)\s*=\s*["']\s*(javascript|vbscript|data:text\/html):[^"']*["']/gi, '$1="#"');
 }
 
 function buildJobsTable(jobs) {
@@ -104,8 +111,8 @@ const AFTERNOON_GUIDES = [
     tips: [
       "প্রতিটি নিয়োগের শিক্ষাগত যোগ্যতা ও জেলা কোটা ভালোভাবে যাচাই করে আবেদন করুন।",
       "বাংলা, ইংরেজি, গণিত ও সাধারণ জ্ঞানের বিগত ১০ বছরের প্রশ্নপত্র নিয়মিত সমাধান করুন।",
-      "টেলিটক অনলাইন আবেদনের আগে <a href=\"/tools?tab=photo\">৩০০×৩০০ ছবি ও ৩০০×৮০ স্বাক্ষর</a> ঠিক মাপে প্রস্তুত রাখুন।",
-      "আবেদন ফি জমার আগে <a href=\"/tools?tab=sms\">টেলিটক SMS জেনারেটর</a> দিয়ে নির্ভুল ফরম্যাট যাচাই করুন।",
+      'টেলিটক অনলাইন আবেদনের আগে <a href="/tools?tab=photo">৩০০×৩০০ ছবি ও ৩০০×৮০ স্বাক্ষর</a> ঠিক মাপে প্রস্তুত রাখুন।',
+      'আবেদন ফি জমার আগে <a href="/tools?tab=sms">টেলিটক SMS জেনারেটর</a> দিয়ে নির্ভুল ফরম্যাট যাচাই করুন।',
     ],
     tags: ["সরকারি চাকরি", "চাকরি প্রস্তুতি", "নিয়োগ বিজ্ঞপ্তি ২০২৬"],
   },
@@ -118,8 +125,8 @@ const AFTERNOON_GUIDES = [
       "সরকারি ও বেসরকারি ব্যাংকগুলোতে আকর্ষণীয় বেতন ও ক্যারিয়ার গ্রোথের কারণে ব্যাংক চাকরি এখন তরুণদের প্রথম পছন্দ।",
     tips: [
       "ব্যাংক পরীক্ষার জন্য ইংরেজি ভোকাবুলারি, অ্যানালিটিক্যাল ম্যাথ ও কম্পিউটার জ্ঞান সবচেয়ে বেশি গুরুত্বপূর্ণ।",
-      "সমন্বিত ব্যাংক (বাংলাদেশ ব্যাংক Bankers' Selection Committee) এবং প্রাইভেট ব্যাংকের MTO/Officer পদের সিলেবাস আলাদাভাবে অনুশীলন করুন।",
-      "আপনার বয়সসীমা যাচাই করতে <a href=\"/tools?tab=age\">বয়স ক্যালকুলেটর</a> ব্যবহার করুন।",
+      "সমন্বিত ব্যাংক এবং প্রাইভেট ব্যাংকের পদের সিলেবাস আলাদাভাবে অনুশীলন করুন।",
+      'আপনার বয়সসীমা যাচাই করতে <a href="/tools?tab=age">বয়স ক্যালকুলেটর</a> ব্যবহার করুন।',
     ],
     tags: ["ব্যাংক চাকরি", "ব্যাংক প্রস্তুতি", "bank job circular"],
   },
@@ -133,7 +140,7 @@ const AFTERNOON_GUIDES = [
     tips: [
       "মাঠ পরীক্ষার জন্য প্রতিদিন দৌড়, পুশ-আপ ও উচ্চতা/বুকের মাপের মানদণ্ড অনুযায়ী অনুশীলন করুন।",
       "লিখিত পরীক্ষায় বাংলা রচনা, ইংরেজি ট্রান্সলেশন ও সাধারণ গণিতে জোর দিন।",
-      "আবেদনের পর প্রবেশপত্র ও পরীক্ষার তারিখ <a href=\"/notice-board\">নোটিশ বোর্ড</a> থেকে নিয়মিত চেক করুন।",
+      'আবেদনের পর প্রবেশপত্র ও পরীক্ষার তারিখ <a href="/notice-board">নোটিশ বোর্ড</a> থেকে নিয়মিত চেক করুন।',
     ],
     tags: ["পুলিশ নিয়োগ", "ডিফেন্স চাকরি", "সেনাবাহিনী সার্কুলার"],
   },
@@ -146,8 +153,8 @@ const AFTERNOON_GUIDES = [
       "সরকারি-বেসরকারি বিশ্ববিদ্যালয়, ক্যান্টনমেন্ট পাবলিক স্কুল ও কলেজে শিক্ষক, প্রভাষক এবং প্রশাসনিক পদে নিয়োগ বিজ্ঞপ্তি প্রকাশিত হয়েছে।",
     tips: [
       "শিক্ষকতা পদের জন্য একাডেমিক ফলাফল (CGPA), গবেষণা প্রকাশনা ও ডেমো ক্লাস উপস্থাপনা অত্যন্ত গুরুত্বপূর্ণ।",
-      "নিজের GPA/CGPA হিসাব করতে <a href=\"/tools?tab=gpa\">GPA ক্যালকুলেটর</a> ব্যবহার করুন।",
-      "সকল চলমান বিশ্ববিদ্যালয় ও স্কুল-কলেজের চাকরি দেখতে <a href=\"/category/education\">বিশ্ববিদ্যালয় ও শিক্ষা</a> পেজ ভিজিট করুন।",
+      'নিজের GPA/CGPA হিসাব করতে <a href="/tools?tab=gpa">GPA ক্যালকুলেটর</a> ব্যবহার করুন।',
+      'সকল চলমান বিশ্ববিদ্যালয় ও স্কুল-কলেজের চাকরি দেখতে <a href="/category/education">বিশ্ববিদ্যালয় ও শিক্ষা</a> পেজ ভিজিট করুন।',
     ],
     tags: ["শিক্ষক নিয়োগ", "বিশ্ববিদ্যালয় চাকরি", "কলেজ নিয়োগ"],
   },
@@ -161,7 +168,7 @@ const AFTERNOON_GUIDES = [
     tips: [
       "এনজিও ইন্টারভিউতে কমিউনিকেশন স্কিল, ফিল্ড ওয়ার্কের মানসিকতা ও কম্পিউটার দক্ষতা বেশি যাচাই করা হয়।",
       "ক্ষুদ্রঋণ, স্বাস্থ্য ও শিক্ষা প্রকল্পগুলোর মৌলিক ধারণা নিয়ে ইন্টারভিউ বোর্ডে যান।",
-      "পছন্দের সার্কুলারগুলো <a href=\"/saved-jobs\">চাকরি ট্র্যাকারে</a> সেভ করে রাখুন।",
+      'পছন্দের সার্কুলারগুলো <a href="/saved-jobs">চাকরি ট্র্যাকারে</a> সেভ করে রাখুন।',
     ],
     tags: ["এনজিও চাকরি", "ব্র্যাক চাকরি", "ngo job circular"],
   },
@@ -173,9 +180,9 @@ const AFTERNOON_GUIDES = [
     intro:
       "টেলিটক পোর্টালে অনলাইন আবেদন করার সময় ছবি ও স্বাক্ষরের ভুল মাপ বা SMS ফি জমার ভুলের কারণে অনেকের আবেদন বাতিল হয়।",
     tips: [
-      "আবেদন শুরুর আগেই <a href=\"/tools?tab=photo\">ছবি (৩০০×৩০০ px) ও স্বাক্ষর (৩০০×৮০ px)</a> রিসাইজ করে নিন।",
+      'আবেদন শুরুর আগেই <a href="/tools?tab=photo">ছবি (৩০০×৩০০ px) ও স্বাক্ষর (৩০০×৮০ px)</a> রিসাইজ করে নিন।',
       "ফরম সাবমিট করার ৭২ ঘণ্টার মধ্যে টেলিটক প্রিপেইড সিম থেকে ১৬২২২ নম্বরে ২টি SMS পাঠিয়ে ফি জমা দিন।",
-      "নির্ভুল SMS ফরম্যাট তৈরি করতে <a href=\"/tools?tab=sms\">টেলিটক SMS জেনারেটর</a> ব্যবহার করুন।",
+      'নির্ভুল SMS ফরম্যাট তৈরি করতে <a href="/tools?tab=sms">টেলিটক SMS জেনারেটর</a> ব্যবহার করুন।',
     ],
     tags: ["টেলিটক আবেদন", "অনলাইন আবেদন", "teletalk apply"],
   },
@@ -188,61 +195,32 @@ const AFTERNOON_GUIDES = [
       "দেশের শীর্ষ গ্রুপ অব কোম্পানি, ফার্মাসিউটিক্যালস ও গার্মেন্টস সেক্টরে অভিজ্ঞ ও ফ্রেশার উভয়ের জন্যই বড় সুযোগ রয়েছে।",
     tips: [
       "প্রতিটি পদের জন্য আলাদাভাবে কাস্টমাইজড সিভি তৈরি করুন এবং প্রাসঙ্গিক স্কিলগুলো উপরে রাখুন।",
-      "সরকারি চাকরির সাথে বেতন তুলনা করতে <a href=\"/tools?tab=salary\">জাতীয় পে-স্কেল বেতন ক্যালকুলেটর</a> দেখে নিন।",
-      "আপনার শিক্ষাগত যোগ্যতা অনুযায়ী সব চাকরি একসাথে দেখতে <a href=\"/eligible-jobs\">আমার যোগ্য চাকরি</a> পেজ ব্যবহার করুন।",
+      'সরকারি চাকরির সাথে বেতন তুলনা করতে <a href="/tools?tab=salary">জাতীয় পে-স্কেল বেতন ক্যালকুলেটর</a> দেখে নিন।',
+      'আপনার শিক্ষাগত যোগ্যতা অনুযায়ী সব চাকরি একসাথে দেখতে <a href="/eligible-jobs">আমার যোগ্য চাকরি</a> পেজ ব্যবহার করুন।',
     ],
     tags: ["প্রাইভেট চাকরি", "কোম্পানি চাকরি", "বেতন হিসাব"],
   },
 ];
 
-function generateBlogPost(slot, jobs, liveStats, dhaka) {
+function buildFallbackPost(slot, jobs, liveStats, dhaka) {
   const { isoDate, bnDate, dayOfWeek, isoNow } = dhaka;
 
   if (slot === "morning") {
     const topJobs = jobs.slice(0, 10);
-    const hotJobs = jobs.filter((j) => j.is_hot).slice(0, 5);
     const totalActive = liveStats.active_circulars || jobs.length;
     const totalVacancies = liveStats.total_vacancies || 17000;
-
-    const slug = `daily-govt-job-digest-${isoDate}`;
-    const title = `আজকের সেরা সরকারি ও বেসরকারি চাকরির খবর (${bnDate}) — চলমান ${toBn(totalActive)}টি সার্কুলার`;
-    const excerpt = `${bnDate} তারিখে বাংলাদেশের চলমান ${toBn(totalActive)}টি সরকারি, ব্যাংক, ডিফেন্স ও প্রাইভেট চাকরির বিজ্ঞপ্তি এবং ${toBn(totalVacancies)}+ শূন্যপদের সম্পূর্ণ সারাংশ।`;
-
-    const content_html = `
-      <p><strong>${bnDate}</strong> তারিখে বাংলাদেশের বিভিন্ন সরকারি মন্ত্রণালয়, অধিদপ্তর, ব্যাংক, ডিফেন্স, বিশ্ববিদ্যালয় এবং বেসরকারি প্রতিষ্ঠানে মোট <strong>${toBn(totalActive)}টি চলমান সার্কুলারে ${toBn(totalVacancies)}+ শূন্যপদে</strong> আবেদন প্রক্রিয়া চলছে। চাকরিপ্রার্থীদের সুবিধার্থে আজকের সবচেয়ে গুরুত্বপূর্ণ নিয়োগ বিজ্ঞপ্তিগুলো এক নজরে সাজিয়ে দেওয়া হলো।</p>
-      <h2>আজকের শীর্ষ ১০টি চলমান নিয়োগ বিজ্ঞপ্তি</h2>
-      ${buildJobsTable(topJobs)}
-      ${
-        hotJobs.length > 0
-          ? `<h2>বিশেষ আকর্ষণ: চলমান হট জবস</h2>
-             <ul>${hotJobs
-               .map(
-                 (j) =>
-                   `<li><a href="/jobs/${encodeURIComponent(j.slug)}"><strong>${escapeHtml(j.title)}</strong></a> — ${escapeHtml(j.vacancy_label || "একাধিক পদ")} (${escapeHtml(j.primary_type_label_bn)})</li>`
-               )
-               .join("")}</ul>`
-          : ""
-      }
-      <h2>আবেদনের আগে যে ৩টি বিষয় অবশ্যই যাচাই করবেন</h2>
-      <ol>
-        <li><strong>বয়সসীমা:</strong> বিজ্ঞপ্তিতে উল্লিখিত তারিখে আপনার সঠিক বয়স যাচাই করতে <a href="/tools?tab=age">বয়স ক্যালকুলেটর</a> ব্যবহার করুন।</li>
-        <li><strong>শিক্ষাগত যোগ্যতা:</strong> আপনার ডিগ্রি অনুযায়ী সব যোগ্য চাকরি দেখতে <a href="/eligible-jobs">আমার যোগ্য চাকরি</a> পেজ ভিজিট করুন।</li>
-        <li><strong>ছবি ও স্বাক্ষর:</strong> টেলিটক বা অনলাইন আবেদনের আগে <a href="/tools?tab=photo">৩০০×৩০০ ছবি ও ৩০০×৮০ স্বাক্ষর রিসাইজার</a> দিয়ে ফাইল প্রস্তুত করে রাখুন।</li>
-      </ol>
-      <p>সকল ক্যাটাগরির সর্বশেষ আপডেট দেখতে নিয়মিত <a href="/">হোমপেজ</a> এবং পরীক্ষার তারিখ জানতে <a href="/notice-board">নোটিশ বোর্ড</a> অনুসরণ করুন।</p>
-    `;
-
     return {
-      slug,
-      title,
-      excerpt,
+      slug: `daily-govt-job-digest-${isoDate}`,
+      title: `আজকের সেরা সরকারি ও বেসরকারি চাকরির খবর (${bnDate}) — চলমান ${toBn(totalActive)}টি সার্কুলার`,
+      excerpt: `${bnDate} তারিখে বাংলাদেশের চলমান ${toBn(totalActive)}টি সরকারি, ব্যাংক, ডিফেন্স ও প্রাইভেট চাকরির বিজ্ঞপ্তি এবং ${toBn(totalVacancies)}+ শূন্যপদের সম্পূর্ণ সারাংশ।`,
       category: "দৈনিক চাকরির সারাংশ",
       slot: "morning",
       reading_minutes: 4,
       tags: ["আজকের চাকরির খবর", "সরকারি চাকরি ২০২৬", "চলমান সার্কুলার"],
       published_at: isoNow,
       updated_at: isoNow,
-      content_html,
+      contextJobs: topJobs,
+      content_html: `<p><strong>${bnDate}</strong> তারিখে মোট <strong>${toBn(totalActive)}টি চলমান সার্কুলারে ${toBn(totalVacancies)}+ শূন্যপদে</strong> আবেদন চলছে।</p><h2>আজকের শীর্ষ চলমান নিয়োগ বিজ্ঞপ্তি</h2>${buildJobsTable(topJobs)}`,
     };
   }
 
@@ -252,73 +230,135 @@ function generateBlogPost(slot, jobs, liveStats, dhaka) {
       .filter((j) => j.types?.includes(guide.type) || j.primary_type === guide.type)
       .slice(0, 8);
     const displayJobs = sectorJobs.length > 0 ? sectorJobs : jobs.slice(0, 8);
-
-    const slug = `${guide.slugKey}-${isoDate}`;
-    const title = `${guide.titlePrefix} (${bnDate})`;
-    const excerpt = `${guide.intro} বর্তমানে এই সেক্টরে ${toBn(displayJobs.length)}+ গুরুত্বপূর্ণ নিয়োগ বিজ্ঞপ্তি চলমান রয়েছে।`;
-
-    const content_html = `
-      <p>${guide.intro}</p>
-      <h2>চলমান গুরুত্বপূর্ণ নিয়োগ বিজ্ঞপ্তিসমূহ</h2>
-      ${buildJobsTable(displayJobs)}
-      <h2>সফল হওয়ার পরীক্ষিত প্রস্তুতি ও আবেদন টিপস</h2>
-      <ul>
-        ${guide.tips.map((t) => `<li>${t}</li>`).join("")}
-      </ul>
-      <h2>আরও চাকরি দেখুন</h2>
-      <p>এই সেক্টরের সকল চলমান সার্কুলার একসাথে দেখতে ভিজিট করুন <a href="/category/${guide.type}">${guide.category} পেজ</a>। এছাড়া পছন্দের সার্কুলারগুলো হার্ট আইকনে ক্লিক করে <a href="/saved-jobs">চাকরি ট্র্যাকারে</a> সেভ করে রাখতে পারেন।</p>
-    `;
-
     return {
-      slug,
-      title,
-      excerpt,
+      slug: `${guide.slugKey}-${isoDate}`,
+      title: `${guide.titlePrefix} (${bnDate})`,
+      excerpt: `${guide.intro} বর্তমানে এই সেক্টরে ${toBn(displayJobs.length)}+ গুরুত্বপূর্ণ নিয়োগ বিজ্ঞপ্তি চলমান রয়েছে।`,
       category: guide.category,
       slot: "afternoon",
       reading_minutes: 5,
       tags: guide.tags,
       published_at: isoNow,
       updated_at: isoNow,
-      content_html,
+      contextJobs: displayJobs,
+      content_html: `<p>${guide.intro}</p><h2>চলমান গুরুত্বপূর্ণ নিয়োগ বিজ্ঞপ্তিসমূহ</h2>${buildJobsTable(displayJobs)}<h2>প্রস্তুতি ও আবেদন টিপস</h2><ul>${guide.tips.map((t) => `<li>${t}</li>`).join("")}</ul>`,
     };
   }
 
-  // Evening slot: Deadline Alert
   const urgent = jobs
     .filter((j) => j.days_left !== null && j.days_left >= 0 && j.days_left <= 10)
     .sort((a, b) => (a.days_left ?? 99) - (b.days_left ?? 99))
     .slice(0, 10);
-  const listJobs = urgent.length > 0 ? urgent : jobs.filter((j) => j.is_online_apply).slice(0, 10);
-
-  const slug = `job-deadline-alert-${isoDate}`;
-  const title = `শীঘ্রই আবেদনের সময় শেষ (${bnDate}) — মিস করার আগে আবেদন করুন`;
-  const excerpt = `আগামী কয়েক দিনের মধ্যেই আবেদনের সময়সীমা শেষ হচ্ছে এমন ${toBn(listJobs.length)}টি গুরুত্বপূর্ণ সরকারি ও বেসরকারি চাকরির তালিকা এবং দ্রুত আবেদন গাইড।`;
-
-  const content_html = `
-    <p>অনেক সময় শেষ মুহূর্তের ব্যস্ততা বা সার্ভার জ্যামের কারণে যোগ্য হওয়া সত্ত্বেও গুরুত্বপূর্ণ চাকরির আবেদন মিস হয়ে যায়। <strong>${bnDate}</strong> তারিখে যে সার্কুলারগুলোর আবেদনের শেষ সময় খুব কাছাকাছি চলে এসেছে, সেগুলো নিচে দেওয়া হলো।</p>
-    <h2>শেষ সময়ের গুরুত্বপূর্ণ চাকরির তালিকা</h2>
-    ${buildJobsTable(listJobs)}
-    <h2>শেষ মুহূর্তে দ্রুত আবেদন করার চেকলিস্ট</h2>
-    <ul>
-      <li>সার্ভার ডাউন হওয়ার আগেই শেষ দিনের অন্তত ২৪ ঘণ্টা পূর্বে অনলাইন ফরম সাবমিট করুন।</li>
-      <li><a href="/tools?tab=photo">ছবি ও স্বাক্ষর রিসাইজার</a> দিয়ে আগেই ফাইল রেডি রাখুন।</li>
-      <li>টেলিটক ফি জমার জন্য <a href="/tools?tab=sms">SMS জেনারেটর</a> ব্যবহার করে ১ম ও ২য় SMS নিশ্চিত করুন।</li>
-      <li>আবেদন কপি ও ইউজার আইডি সংরক্ষণ করে <a href="/saved-jobs">চাকরি ট্র্যাকারে</a> স্ট্যাটাস "আবেদন করেছি" আপডেট করে দিন।</li>
-    </ul>
-  `;
-
+  const listJobs =
+    urgent.length > 0 ? urgent : jobs.filter((j) => j.is_online_apply).slice(0, 10);
   return {
-    slug,
-    title,
-    excerpt,
+    slug: `job-deadline-alert-${isoDate}`,
+    title: `শীঘ্রই আবেদনের সময় শেষ (${bnDate}) — মিস করার আগে আবেদন করুন`,
+    excerpt: `আগামী কয়েক দিনের মধ্যেই আবেদনের সময়সীমা শেষ হচ্ছে এমন ${toBn(listJobs.length)}টি গুরুত্বপূর্ণ সরকারি ও বেসরকারি চাকরির তালিকা এবং দ্রুত আবেদন গাইড।`,
     category: "ডেডলাইন অ্যালার্ট",
     slot: "evening",
-    reading_minutes: 3,
+    reading_minutes: 4,
     tags: ["আবেদনের শেষ তারিখ", "ডেডলাইন অ্যালার্ট", "অনলাইন আবেদন"],
     published_at: isoNow,
     updated_at: isoNow,
-    content_html,
+    contextJobs: listJobs,
+    content_html: `<p><strong>${bnDate}</strong> তারিখে যে সার্কুলারগুলোর আবেদনের শেষ সময় খুব কাছাকাছি চলে এসেছে, সেগুলো নিচে দেওয়া হলো।</p><h2>শেষ সময়ের চাকরির তালিকা</h2>${buildJobsTable(listJobs)}`,
   };
+}
+
+async function enhanceWithGemini(basePost, liveStats, dhaka) {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    console.log("GEMINI_API_KEY not set — using structured data-driven template.");
+    return basePost;
+  }
+
+  const compactJobs = (basePost.contextJobs || []).map((j) => ({
+    title: j.title,
+    url: `/jobs/${j.slug}`,
+    type: j.primary_type_label_bn,
+    vacancy: j.vacancy_label || "বিজ্ঞপ্তি দেখুন",
+    education: (j.education_levels || []).slice(0, 3).join(", "),
+    deadline: j.deadline_text || "চলমান",
+  }));
+
+  const prompt = `You are a senior Bangladeshi career editor writing an authoritative, SEO-optimized, natural Bengali blog article for a Bangladesh Govt & Private Job Portal.
+
+Today's date (Bangladesh): ${dhaka.bnDate} (${dhaka.isoDate})
+Article Slot: ${basePost.slot}
+Category: ${basePost.category}
+Live site stats: ${liveStats.active_circulars || 286} active circulars, ${liveStats.total_vacancies || 17000}+ vacancies.
+
+STRICT RULES:
+1. Write ONLY in crisp, natural, helpful Bengali (no robotic translation, no AI cliches).
+2. Ground EVERY job mention strictly in the REAL live jobs JSON below — never invent fake circulars or fake dates.
+3. Include clean semantic HTML inside "content_html" using <h2>, <h3>, <p>, <ul>, <ol>, <li>, <strong>, and internal <a> links to the exact "/jobs/..." URLs provided below plus helpful links to "/tools?tab=age", "/tools?tab=photo", "/tools?tab=sms", "/tools?tab=salary", "/eligible-jobs", "/notice-board", and "/saved-jobs".
+4. Write 650–900 words of genuinely useful exam preparation advice, eligibility tips, application checklist, and analysis of the real circulars below.
+5. Do NOT include <h1> or <html> or <body> tags inside "content_html". Do NOT include any <script> or inline styles.
+6. Return ONLY valid JSON matching this exact schema:
+{
+  "title": "Compelling Bengali SEO title (60-95 chars) including today's date",
+  "excerpt": "Clear Bengali meta description (130-160 chars)",
+  "reading_minutes": 5,
+  "tags": ["tag1", "tag2", "tag3", "tag4"],
+  "content_html": "<p>...</p><h2>...</h2>..."
+}
+
+REAL LIVE CIRCULARS DATA:
+${JSON.stringify(compactJobs, null, 2)}`;
+
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+  try {
+    const resp = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: {
+          temperature: 0.7,
+          responseMimeType: "application/json",
+        },
+      }),
+    });
+
+    if (!resp.ok) {
+      console.warn(`Gemini API returned ${resp.status} — falling back to template.`);
+      return basePost;
+    }
+
+    const data = await resp.json();
+    const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!rawText) {
+      console.warn("Empty Gemini response — falling back to template.");
+      return basePost;
+    }
+
+    const parsed = JSON.parse(rawText);
+    if (!parsed.title || !parsed.content_html || parsed.content_html.length < 300) {
+      console.warn("Incomplete Gemini JSON — falling back to template.");
+      return basePost;
+    }
+
+    // Append our clean verified live jobs table at the end so readers always have clickable structured data
+    const combinedHtml = `${sanitizeAiHtml(parsed.content_html)}<h2>এক নজরে সংশ্লিষ্ট চলমান সার্কুলারসমূহ</h2>${buildJobsTable(basePost.contextJobs || [])}`;
+
+    console.log("Successfully generated unique Bengali SEO article with Gemini 2.5 Flash!");
+    return {
+      ...basePost,
+      title: String(parsed.title).trim(),
+      excerpt: String(parsed.excerpt || basePost.excerpt).trim(),
+      reading_minutes: Number(parsed.reading_minutes) || 5,
+      tags:
+        Array.isArray(parsed.tags) && parsed.tags.length > 0
+          ? parsed.tags.slice(0, 6).map(String)
+          : basePost.tags,
+      content_html: combinedHtml,
+    };
+  } catch (err) {
+    console.warn("Gemini generation error — falling back to template:", err.message);
+    return basePost;
+  }
 }
 
 async function main() {
@@ -338,15 +378,15 @@ async function main() {
   const liveStats = metaSnap.exists ? metaSnap.data()?.live_stats || {} : {};
   const existingBlogs = blogsIdxSnap.exists ? blogsIdxSnap.data()?.items || [] : [];
 
-  const post = generateBlogPost(slot, jobs, liveStats, dhaka);
+  const basePost = buildFallbackPost(slot, jobs, liveStats, dhaka);
+  const finalPostWithCtx = await enhanceWithGemini(basePost, liveStats, dhaka);
+  const { contextJobs: _omit, ...post } = finalPostWithCtx;
 
-  // Save full article to both blogs/{slug} and meta/blog_{slug}
   await Promise.all([
     db.collection("blogs").doc(post.slug).set(post, { merge: true }),
     db.collection("meta").doc(`blog_${post.slug}`).set(post, { merge: true }),
   ]);
 
-  // Update lightweight meta/blogs_index (keep latest 120 blog summaries sorted newest first)
   const summary = {
     slug: post.slug,
     title: post.title,
@@ -371,7 +411,6 @@ async function main() {
 
   console.log(`Published blog: /blog/${post.slug} ("${post.title}")`);
 
-  // Ping IndexNow for immediate search engine indexing
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
   const indexNowKey = process.env.INDEXNOW_KEY;
   if (siteUrl && indexNowKey) {
