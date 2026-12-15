@@ -1,0 +1,46 @@
+name: Auto Publish 3x Daily SEO Career Blogs
+
+on:
+  schedule:
+    # 3 different times daily (Bangladesh Time = UTC+6):
+    # 1) 03:00 UTC = 09:00 AM BST (Morning Daily Digest)
+    # 2) 08:00 UTC = 02:00 PM BST (Afternoon Sector & Exam Prep Guide)
+    # 3) 14:00 UTC = 08:00 PM BST (Evening Deadline Alert)
+    - cron: "0 3 * * *"
+    - cron: "0 8 * * *"
+    - cron: "0 14 * * *"
+  workflow_dispatch:
+    inputs:
+      slot:
+        description: "Blog slot (morning, afternoon, or evening)"
+        required: false
+        default: "morning"
+
+jobs:
+  publish-blog:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install script dependencies
+        working-directory: scripts
+        run: npm install --no-audit --no-fund
+
+      - name: Generate & publish SEO blog to Firestore + ping IndexNow
+        env:
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
+          INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
+        run: |
+          if [ -n "${{ github.event.inputs.slot }}" ]; then
+            node scripts/generate-daily-blog.mjs --slot="${{ github.event.inputs.slot }}"
+          else
+            node scripts/generate-daily-blog.mjs
+          fi

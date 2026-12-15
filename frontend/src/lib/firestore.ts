@@ -11,6 +11,8 @@ import {
   type Firestore,
 } from "firebase/firestore";
 import type {
+  BlogDetail,
+  BlogSummary,
   DashboardResponse,
   JobDetail,
   JobDetailResponse,
@@ -275,3 +277,36 @@ export async function fetchJobDetailFromFirestore(
 
   return { success: true, data: detail };
 }
+
+let blogsIndexCache: { data: BlogSummary[]; expiresAt: number } | null = null;
+
+export async function fetchBlogsFromFirestore(): Promise<BlogSummary[]> {
+  const now = Date.now();
+  if (blogsIndexCache && blogsIndexCache.expiresAt > now) {
+    return blogsIndexCache.data;
+  }
+  const db = getDb();
+  const snap = await getDoc(doc(db, "meta", "blogs_index"));
+  if (snap.exists()) {
+    const payload = snap.data() as { items?: BlogSummary[] };
+    const items = Array.isArray(payload.items) ? payload.items : [];
+    blogsIndexCache = { data: items, expiresAt: now + CACHE_TTL_MS };
+    return items;
+  }
+  return [];
+}
+
+export async function fetchBlogDetailFromFirestore(
+  slug: string
+): Promise<{ blog: BlogDetail; related: BlogSummary[] } | null> {
+  const db = getDb();
+  const [snap, allBlogs] = await Promise.all([
+    getDoc(doc(db, "blogs", slug)),
+    fetchBlogsFromFirestore(),
+  ]);
+  if (!snap.exists()) return null;
+  const blog = snap.data() as BlogDetail;
+  const related = allBlogs.filter((b) => b.slug !== slug).slice(0, 5);
+  return { blog, related };
+}
+

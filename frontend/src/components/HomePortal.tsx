@@ -203,7 +203,7 @@ export function HomePortal({
         >
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ecfdf5] px-2.5 py-0.5 text-xs font-bold text-[#047857]">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ecfdf5] px-2.5 py-0.5 text-xs font-bold text-[#065f46]">
                 <span className="h-2 w-2 animate-pulse rounded-full bg-[#10b981]" />
                 লাইভ
               </span>
@@ -360,7 +360,7 @@ export function HomePortal({
         <section className="mb-6 rounded-2xl border border-[#e2e8f0] bg-white p-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
           <div className="grid grid-cols-1 gap-2.5 md:grid-cols-12">
             <div className="relative md:col-span-5">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748b]" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#475569]" />
               <input
                 type="text"
                 value={searchQuery}
@@ -369,7 +369,7 @@ export function HomePortal({
                   setPage(1);
                 }}
                 placeholder="পদের নাম, প্রতিষ্ঠান বা কীওয়ার্ড লিখে চাকরি খুঁজুন..."
-                className="w-full rounded-xl border border-[#cbd5e1] bg-[#f8fafc] py-2.5 pl-9 pr-8 text-sm text-[#0f172a] placeholder:text-[#64748b] focus:border-[#1e73be] focus:bg-white focus:outline-none"
+                className="w-full rounded-xl border border-[#cbd5e1] bg-[#f8fafc] py-2.5 pl-9 pr-8 text-sm text-[#0f172a] placeholder:text-[#475569] focus:border-[#1e73be] focus:bg-white focus:outline-none"
               />
               {searchQuery && (
                 <button
@@ -379,7 +379,7 @@ export function HomePortal({
                     setPage(1);
                   }}
                   aria-label="সার্চ মুছুন"
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#64748b] hover:text-[#0f172a]"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#475569] hover:text-[#0f172a]"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -388,6 +388,7 @@ export function HomePortal({
 
             <div className="md:col-span-3">
               <select
+                aria-label="শিক্ষাগত যোগ্যতা নির্বাচন করুন"
                 value={eduFilter}
                 onChange={(e) => {
                   setEduFilter(e.target.value);
@@ -405,6 +406,7 @@ export function HomePortal({
 
             <div className="md:col-span-2">
               <select
+                aria-label="আবেদনের সময়সীমা নির্বাচন করুন"
                 value={deadlineFilter}
                 onChange={(e) => {
                   setDeadlineFilter(e.target.value);
@@ -467,7 +469,7 @@ export function HomePortal({
                   : "সর্বশেষ চাকরির খবর"}
               </h2>
 
-              <div className="flex items-center gap-2 text-xs text-[#64748b]">
+              <div className="flex items-center gap-2 text-xs text-[#475569]">
                 <span>মোট {toBnDigits(meta.total)}টি বিজ্ঞপ্তি</span>
                 {(selectedType !== "all" ||
                   searchQuery ||
@@ -500,7 +502,7 @@ export function HomePortal({
                 <p className="text-base font-bold text-[#0f172a]">
                   এই ফিল্টারে কোনো চাকরির বিজ্ঞপ্তি পাওয়া যায়নি
                 </p>
-                <p className="mt-1 text-sm text-[#64748b]">
+                <p className="mt-1 text-sm text-[#475569]">
                   অন্য ক্যাটাগরি বা শিক্ষাগত যোগ্যতা নির্বাচন করে চেষ্টা করুন।
                 </p>
                 <button
@@ -513,12 +515,13 @@ export function HomePortal({
               </div>
             ) : (
               <div className="space-y-3">
-                {jobs.map((job) => (
+                {jobs.map((job, idx) => (
                   <JobCard
                     key={job.id}
                     job={job}
                     isSaved={Boolean(tracked[job.id])}
                     onToggleSave={toggleSave}
+                    priority={idx < 3}
                   />
                 ))}
               </div>
@@ -585,7 +588,7 @@ export function HomePortal({
                       <div className="truncate text-sm font-bold text-[#0f172a]">
                         {t.label_bn}
                       </div>
-                      <div className="text-xs text-[#64748b]">
+                      <div className="text-xs text-[#475569]">
                         চলমান {toBnDigits(t.active_count)}টি · মোট{" "}
                         {toBnDigits(t.total_source_count)}+
                       </div>
@@ -605,7 +608,7 @@ export function HomePortal({
                 শীঘ্রই আবেদন শেষ
               </h2>
               {dashboard.expiring_soon.length === 0 ? (
-                <p className="text-xs text-[#64748b]">
+                <p className="text-xs text-[#475569]">
                   এই মুহূর্তে জরুরি ডেডলাইনের তালিকা আপডেট হচ্ছে।
                 </p>
               ) : (
@@ -625,7 +628,7 @@ export function HomePortal({
                             : `${toBnDigits(item.days_left ?? 1)} দিন বাকি`}
                         </span>
                         {item.deadline_text && (
-                          <span className="text-[#64748b]">
+                          <span className="text-[#475569]">
                             {item.deadline_text}
                           </span>
                         )}
@@ -658,7 +661,7 @@ export function HomePortal({
                       >
                         {item.title}
                       </Link>
-                      <span className="mt-0.5 block text-xs text-[#64748b]">
+                      <span className="mt-0.5 block text-xs text-[#475569]">
                         {item.primary_type_label_bn}
                         {item.vacancy_label ? ` · ${item.vacancy_label}` : ""}
                       </span>
@@ -691,7 +694,7 @@ export function HomePortal({
                     >
                       {item.title}
                     </Link>
-                    <span className="mt-0.5 block text-xs text-[#64748b]">
+                    <span className="mt-0.5 block text-xs text-[#475569]">
                       {formatBengaliDate(item.published_at)}
                     </span>
                   </li>

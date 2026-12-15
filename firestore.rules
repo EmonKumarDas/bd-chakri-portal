@@ -35,12 +35,26 @@ rules_version = '2';
 //   - images: list<string> (optional) - circular image URLs
 //   - search_blob: string (optional) - normalized search text
 //
+// Collection: blogs
+// Document ID: {slug} (URL-safe career blog article slug)
+// Fields (public SEO career blog articles, no PII):
+//   - slug: string (required) - unique URL slug matching document ID
+//   - title: string (required) - article headline
+//   - excerpt / summary: string (required) - short article excerpt
+//   - category: string (optional) - blog category ID/label
+//   - tags: list<string> (optional) - topic tags
+//   - image_url: string | null (optional) - featured cover image URL
+//   - content_html: string (required) - sanitized article HTML body
+//   - published_at: string | timestamp (required) - publication timestamp
+//   - updated_at: string | timestamp (required) - last modification timestamp
+//   - read_time_minutes: number (optional) - estimated reading time
+//
 // Collection: meta
-// Document ID: {docId} (e.g., "dashboard")
-// Fields (public aggregate portal metrics):
-//   - live_stats: map (required) - active circular/vacancy counters & category counts
-//   - types: list<map> (required) - job category metadata and counts
-//   - last_synced_at: string | timestamp (required) - last backend sync time
+// Document ID: {docId} (e.g., "dashboard", "jobs_index", "blogs_index")
+// Fields (public aggregate portal metrics & lightweight indexes):
+//   - meta/dashboard: live_stats (map), types (list<map>), total_cached (number), last_synced_at (string | timestamp)
+//   - meta/jobs_index: items (list<map>), updated_at (string | timestamp)
+//   - meta/blogs_index: items (list<map>), updated_at (string | timestamp)
 //
 // ===============================================================
 
@@ -60,10 +74,24 @@ service cloud.firestore {
     }
 
     // -----------------------------------------------------------
-    // Aggregate Portal Metadata: meta/{docId} (e.g., meta/dashboard)
+    // Public Career Blog Articles: blogs/{slug}
     // -----------------------------------------------------------
-    // Direct document reads (get) are allowed for public dashboard stats.
-    // Collection enumeration (list) and all client writes are strictly denied.
+    // All career blog articles are public SEO content with no PII.
+    // Public clients may read individual articles (get) and query/filter
+    // the collection (list). All client writes are strictly denied; only
+    // the GitHub Actions Admin SDK service account worker writes here.
+    match /blogs/{slug} {
+      allow get, list: if true;
+      allow create, update, delete: if false;
+    }
+
+    // -----------------------------------------------------------
+    // Aggregate Portal Metadata: meta/{docId}
+    // (e.g., meta/dashboard, meta/jobs_index, meta/blogs_index)
+    // -----------------------------------------------------------
+    // Direct document reads (get) are allowed for public dashboard stats
+    // and lightweight index documents. Collection enumeration (list) and
+    // all client writes are strictly denied.
     match /meta/{docId} {
       allow get: if true;
       allow list: if false;

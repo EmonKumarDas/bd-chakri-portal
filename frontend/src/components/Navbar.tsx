@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   Bell,
+  BookOpen,
   CheckCircle2,
   Flame,
   Heart,
@@ -53,6 +54,7 @@ export function Navbar({ savedCountOverride }: { savedCountOverride?: number }) 
     { href: "/?hot=true", label: "হট জবস", icon: Flame },
     { href: "/notice-board", label: "নোটিশ বোর্ড", icon: Bell },
     { href: "/eligible-jobs", label: "আমার যোগ্য চাকরি", icon: CheckCircle2 },
+    { href: "/blog", label: "ব্লগ", icon: BookOpen },
     { href: "/tools", label: "জব টুলস", icon: Wrench },
   ];
 
@@ -86,7 +88,7 @@ export function Navbar({ savedCountOverride }: { savedCountOverride?: number }) 
             <span className="block text-lg font-bold tracking-tight text-[#0f172a]">
               সরকারি <span className="text-[#006A4E]">চাকরি</span>
             </span>
-            <span className="block text-[11px] font-medium text-[#64748b]">
+            <span className="block text-[11px] font-medium text-[#475569]">
               সকল সরকারি ও বেসরকারি নিয়োগ বিজ্ঞপ্তি
             </span>
           </div>

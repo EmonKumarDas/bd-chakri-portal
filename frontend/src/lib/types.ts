@@ -100,3 +100,20 @@ export interface TrackedJob {
   savedAt: string;
   note?: string;
 }
+
+export interface BlogSummary {
+  slug: string;
+  title: string;
+  excerpt: string;
+  category: string;
+  slot: "morning" | "afternoon" | "evening";
+  reading_minutes: number;
+  tags: string[];
+  published_at: string;
+  updated_at: string;
+}
+
+export interface BlogDetail extends BlogSummary {
+  content_html: string;
+}
+

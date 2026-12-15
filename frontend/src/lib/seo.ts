@@ -1,4 +1,4 @@
-import type { JobDetail, JobSummary, JobTypeInfo } from "./types";
+import type { BlogDetail, JobDetail, JobSummary, JobTypeInfo } from "./types";
 
 export const SITE_NAME = "বিডি সরকারি চাকরি";
 export const SITE_TAGLINE =
@@ -148,6 +148,34 @@ export function buildToolsWebAppJsonLd() {
       price: "0",
       priceCurrency: "BDT",
     },
+  };
+}
+
+export function buildArticleJsonLd(blog: BlogDetail) {
+  const url = absoluteUrl(`/blog/${blog.slug}`);
+  return {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: blog.title,
+    description: blog.excerpt,
+    datePublished: blog.published_at,
+    dateModified: blog.updated_at || blog.published_at,
+    inLanguage: "bn-BD",
+    mainEntityOfPage: {
+      "@type": "WebPage",
+      "@id": url,
+    },
+    author: {
+      "@type": "Organization",
+      name: SITE_NAME,
+      url: getSiteUrl(),
+    },
+    publisher: {
+      "@type": "Organization",
+      name: SITE_NAME,
+      url: getSiteUrl(),
+    },
+    keywords: blog.tags.join(", "),
   };
 }
 

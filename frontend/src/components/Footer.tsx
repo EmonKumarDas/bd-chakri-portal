@@ -84,7 +84,12 @@ export function Footer() {
           </h3>
           <ul className="space-y-2 text-sm">
             <li>
-              <Link href="/notice-board" className="hover:text-[#1e73be]">
+              <Link href="/blog" className="hover:text-[#155a96]">
+                ক্যারিয়ার ও প্রস্তুতি ব্লগ
+              </Link>
+            </li>
+            <li>
+              <Link href="/notice-board" className="hover:text-[#155a96]">
                 নোটিশ বোর্ড ও পরীক্ষার সময়সূচী
               </Link>
             </li>
@@ -115,12 +120,12 @@ export function Footer() {
           <h3 className="mb-3 text-base font-bold text-[#0f172a]">
             সাইট সম্পর্কে
           </h3>
-          <p className="text-sm leading-relaxed text-[#64748b]">
+          <p className="text-sm leading-relaxed text-[#475569]">
             বাংলাদেশের সরকারি, ব্যাংক, ডিফেন্স, এনজিও, বিশ্ববিদ্যালয়, ফার্মাসিউটিক্যালস ও
             বেসরকারি প্রতিষ্ঠানের সর্বশেষ নিয়োগ বিজ্ঞপ্তি এবং চাকরিপ্রার্থীদের প্রয়োজনীয় সকল
             টুলস এক জায়গায়।
           </p>
-          <p className="mt-3 text-xs text-[#64748b]">
+          <p className="mt-3 text-xs text-[#475569]">
             তথ্যসূত্র:{" "}
             <a
               href="https://bdgovtjob.net"
@@ -134,7 +139,7 @@ export function Footer() {
         </div>
       </div>
 
-      <div className="border-t border-[#e2e8f0] bg-[#f8fafc] py-4 text-center text-xs text-[#64748b]">
+      <div className="border-t border-[#e2e8f0] bg-[#f8fafc] py-4 text-center text-xs text-[#475569]">
         © ২০২৬ বিডি সরকারি চাকরি — সকল অধিকার সংরক্ষিত।
       </div>
     </footer>

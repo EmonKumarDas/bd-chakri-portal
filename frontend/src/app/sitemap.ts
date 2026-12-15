@@ -1,8 +1,9 @@
 import type { MetadataRoute } from "next";
 import { fetchJobs, fetchJobTypes } from "../lib/api";
+import { fetchBlogsFromFirestore, isFirestoreConfigured } from "../lib/firestore";
 import { absoluteUrl } from "../lib/seo";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
@@ -13,6 +14,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: now,
       changeFrequency: "hourly",
       priority: 1.0,
+    },
+    {
+      url: absoluteUrl("/blog"),
+      lastModified: now,
+      changeFrequency: "daily",
+      priority: 0.9,
     },
     {
       url: absoluteUrl("/notice-board"),
@@ -35,10 +42,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
 
   try {
-    const [typesRes, jobsPage1, jobsPage2] = await Promise.all([
+    const [typesRes, jobsPage1, jobsPage2, blogs] = await Promise.all([
       fetchJobTypes(),
       fetchJobs({ page: 1, limit: 100 }),
       fetchJobs({ page: 2, limit: 100 }),
+      isFirestoreConfigured() ? fetchBlogsFromFirestore() : Promise.resolve([]),
     ]);
 
     const categoryRoutes: MetadataRoute.Sitemap = typesRes.data.map((t) => ({
@@ -47,6 +55,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "hourly",
       priority: 0.9,
     }));
+
+    const blogRoutes: MetadataRoute.Sitemap = blogs.map((b) => {
+      const mod = new Date(b.updated_at || b.published_at);
+      return {
+        url: absoluteUrl(`/blog/${b.slug}`),
+        lastModified: Number.isNaN(mod.getTime()) ? now : mod,
+        changeFrequency: "weekly",
+        priority: 0.8,
+      };
+    });
 
     const allJobs = [...jobsPage1.data, ...jobsPage2.data];
     const seen = new Set<string>();
@@ -64,7 +82,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       });
     }
 
-    return [...staticRoutes, ...categoryRoutes, ...jobRoutes];
+    return [...staticRoutes, ...categoryRoutes, ...blogRoutes, ...jobRoutes];
   } catch {
     return staticRoutes;
   }
