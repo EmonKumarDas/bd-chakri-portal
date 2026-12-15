@@ -381,19 +381,25 @@ pub fn extract_images(html: &str) -> Vec<String> {
 pub fn sanitize_content_html(html: &str) -> String {
     static DANGEROUS_RE: OnceLock<Regex> = OnceLock::new();
     static EVENT_RE: OnceLock<Regex> = OnceLock::new();
+    static JS_URI_RE: OnceLock<Regex> = OnceLock::new();
 
     let dangerous_re = DANGEROUS_RE.get_or_init(|| {
         Regex::new(
-            r"(?is)<(script|iframe|ins|noscript|form)[^>]*>.*?</(script|iframe|ins|noscript|form)>",
+            r"(?is)<(script|iframe|ins|noscript|form|object|embed)[^>]*>.*?</(script|iframe|ins|noscript|form|object|embed)>",
         )
         .expect("valid regex")
     });
     let event_re = EVENT_RE.get_or_init(|| {
         Regex::new(r#"(?i)\son[a-z]+\s*=\s*("[^"]*"|'[^']*')"#).expect("valid regex")
     });
+    let js_uri_re = JS_URI_RE.get_or_init(|| {
+        Regex::new(r#"(?i)(href|src)\s*=\s*["']\s*(javascript|vbscript|data:text/html):[^"']*["']"#)
+            .expect("valid regex")
+    });
 
     let step1 = dangerous_re.replace_all(html, "");
-    event_re.replace_all(&step1, "").to_string()
+    let step2 = event_re.replace_all(&step1, "");
+    js_uri_re.replace_all(&step2, r#"$1="#""#).to_string()
 }
 
 pub fn decode_title(raw: &str) -> String {

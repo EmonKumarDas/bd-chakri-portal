@@ -7,6 +7,7 @@ import {
   SITE_NAME,
   SITE_TAGLINE,
 } from "../lib/seo";
+import { RouteProgressBar } from "../components/RouteProgressBar";
 import "./globals.css";
 
 const hindSiliguri = Hind_Siliguri({
@@ -81,6 +82,7 @@ export default function RootLayout({
   return (
     <html lang="bn" className={hindSiliguri.variable}>
       <body className="min-h-screen bg-[#f7f8f9] text-[#1e293b] antialiased selection:bg-[#1e73be] selection:text-white">
+        <RouteProgressBar />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(webSiteLd) }}
