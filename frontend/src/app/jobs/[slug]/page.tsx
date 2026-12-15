@@ -190,13 +190,84 @@ export default async function JobDetailPage({
                 </div>
               </div>
 
-              <div className="mt-3 flex flex-wrap items-center gap-4 border-b border-[#e2e8f0] pb-4 text-xs text-[#64748b]">
+              <div className="mt-3 flex flex-wrap items-center gap-4 border-b border-[#e2e8f0] pb-4 text-xs text-[#475569]">
                 <span className="inline-flex items-center gap-1.5">
-                  <Calendar className="h-3.5 w-3.5" />
+                  <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
                   প্রকাশিত: {formatBengaliDate(job.published_at)}
                 </span>
                 <span>সর্বশেষ আপডেট: {formatBengaliDate(job.updated_at)}</span>
               </div>
+
+              {/* Unique Editorial Analysis, Apply Steps & Exam Prep Guide */}
+              <section className="mt-5 rounded-2xl border border-[#bfdbfe] bg-[#f8fbff] p-5">
+                <h2 className="text-base font-bold text-[#0f172a]">
+                  সার্কুলার সংক্ষিপ্ত বিশ্লেষণ, আবেদনের ধাপ ও পরীক্ষার প্রস্তুতি
+                </h2>
+                <p className="mt-2 text-sm leading-relaxed text-[#334155]">
+                  {job.ai_guide?.summary_bn ||
+                    `${job.title} — এই নিয়োগ বিজ্ঞপ্তিতে আগ্রহী ও যোগ্য প্রার্থীরা নির্ধারিত সময়ের মধ্যে আবেদন করতে পারবেন। নিচে আবেদনের মূল ধাপ ও প্রস্তুতি কৌশল দেওয়া হলো।`}
+                </p>
+
+                <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="rounded-xl border border-[#e2e8f0] bg-white p-3.5">
+                    <h3 className="mb-2 text-sm font-bold text-[#155a96]">
+                      আবেদনের ধাপসমূহ
+                    </h3>
+                    <ol className="list-decimal space-y-1.5 pl-4 text-xs leading-relaxed text-[#334155]">
+                      {(job.ai_guide?.apply_steps?.length
+                        ? job.ai_guide.apply_steps
+                        : [
+                            "মূল বিজ্ঞপ্তি থেকে পদের শিক্ষাগত যোগ্যতা ও জেলা কোটা যাচাই করুন।",
+                            "বয়স ক্যালকুলেটর দিয়ে বিজ্ঞপ্তির নির্ধারিত তারিখে বয়স নিশ্চিত করুন।",
+                            "টেলিটক বা নির্ধারিত পোর্টালে ৩০০×৩০০ ছবি ও ৩০০×৮০ স্বাক্ষর দিয়ে আবেদন সাবমিট করুন।",
+                            "নির্ধারিত সময়ের মধ্যে আবেদন ফি জমা দিয়ে Applicant's Copy সংরক্ষণ করুন।",
+                          ]
+                      ).map((step, i) => (
+                        <li key={i}>{step}</li>
+                      ))}
+                    </ol>
+                  </div>
+
+                  <div className="rounded-xl border border-[#e2e8f0] bg-white p-3.5">
+                    <h3 className="mb-2 text-sm font-bold text-[#065f46]">
+                      পরীক্ষার প্রস্তুতি টিপস
+                    </h3>
+                    <ul className="list-disc space-y-1.5 pl-4 text-xs leading-relaxed text-[#334155]">
+                      {(job.ai_guide?.exam_tips?.length
+                        ? job.ai_guide.exam_tips
+                        : [
+                            "বাংলা, ইংরেজি, সাধারণ গণিত ও বাংলাদেশ বিষয়াবলির বিগত সালের প্রশ্ন অনুশীলন করুন।",
+                            "লিখিত ও মৌখিক পরীক্ষার সময়সূচী জানতে নিয়মিত নোটিশ বোর্ড চেক করুন।",
+                            "পদসংশ্লিষ্ট ব্যবহারিক বা কম্পিউটার দক্ষতা (যদি থাকে) আগে থেকেই অনুশীলন করুন।",
+                          ]
+                      ).map((tip, i) => (
+                        <li key={i}>{tip}</li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+
+                <div className="mt-3.5 flex flex-wrap gap-2 text-xs">
+                  <Link
+                    href="/age-calculator"
+                    className="rounded-lg border border-[#cbd5e1] bg-white px-2.5 py-1 font-bold text-[#155a96] hover:border-[#155a96]"
+                  >
+                    বয়স যাচাই করুন →
+                  </Link>
+                  <Link
+                    href="/photo-resizer"
+                    className="rounded-lg border border-[#cbd5e1] bg-white px-2.5 py-1 font-bold text-[#065f46] hover:border-[#065f46]"
+                  >
+                    ৩০০×৩০০ ছবি রিসাইজ →
+                  </Link>
+                  <Link
+                    href="/teletalk-sms"
+                    className="rounded-lg border border-[#cbd5e1] bg-white px-2.5 py-1 font-bold text-[#155a96] hover:border-[#155a96]"
+                  >
+                    টেলিটক SMS ফরম্যাট →
+                  </Link>
+                </div>
+              </section>
 
               {/* Circular Content */}
               <div

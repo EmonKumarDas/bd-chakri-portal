@@ -32,10 +32,18 @@ export interface JobSummary {
   source_url: string;
 }
 
+export interface JobAiGuide {
+  summary_bn: string;
+  apply_steps: string[];
+  exam_tips: string[];
+  key_highlights?: string[];
+}
+
 export interface JobDetail extends JobSummary {
   content_html: string;
   images: string[];
   related: JobSummary[];
+  ai_guide?: JobAiGuide | null;
 }
 
 export interface SourceCategoryCount {
