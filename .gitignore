@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+scripts/node_modules/
+frontend/node_modules/
+
+# Build outputs
+frontend/.next/
+frontend/out/
+backend/target/
+
+# Local env & secrets (NEVER commit)
+.env
+.env.local
+frontend/.env.local
+*service-account*.json
+*firebase-adminsdk*.json
+synced.json
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.firebase/

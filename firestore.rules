@@ -1,0 +1,82 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model — BD Govt Job Portal
+// ===============================================================
+//
+// This security rules file assumes a public, read-only portal whose
+// Firestore collections are populated exclusively by a trusted
+// backend Admin/Service Account sync worker (which bypasses rules).
+// No PII or user-private data is stored in these collections.
+//
+// Collection: jobs
+// Document ID: {slug} (URL-safe job circular slug)
+// Fields (public government job circular data):
+//   - id: number (required) - source post numeric ID
+//   - slug: string (required) - unique URL slug matching document ID
+//   - title: string (required) - circular headline
+//   - summary: string (required) - short circular excerpt
+//   - primary_type: string (required) - canonical job category ID
+//   - primary_type_label_bn: string (required) - Bangla category label
+//   - primary_type_label_en: string (required) - English category label
+//   - types: list<string> (required) - all matched category IDs
+//   - is_hot: bool (required) - highlighted circular flag
+//   - is_online_apply: bool (required) - online application availability
+//   - is_new: bool (required) - recently published flag
+//   - vacancy_label: string | null (optional) - parsed vacancy count label
+//   - education_levels: list<string> (required) - required education tags
+//   - deadline_text: string | null (optional) - application deadline text
+//   - days_left: number | null (optional) - remaining days until deadline
+//   - image_url: string | null (optional) - featured circular image URL
+//   - published_at: string | timestamp (required) - publication timestamp
+//   - updated_at: string | timestamp (required) - last modification timestamp
+//   - source_url: string (required) - canonical source circular URL
+//   - content_html: string (optional) - sanitized circular HTML body
+//   - images: list<string> (optional) - circular image URLs
+//   - search_blob: string (optional) - normalized search text
+//
+// Collection: meta
+// Document ID: {docId} (e.g., "dashboard")
+// Fields (public aggregate portal metrics):
+//   - live_stats: map (required) - active circular/vacancy counters & category counts
+//   - types: list<map> (required) - job category metadata and counts
+//   - last_synced_at: string | timestamp (required) - last backend sync time
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // -----------------------------------------------------------
+    // Public Job Circulars: jobs/{slug}
+    // -----------------------------------------------------------
+    // All job circulars are public government information with no PII.
+    // Public clients may read individual circulars (get) and query/filter
+    // the collection (list). All client writes are strictly denied; only
+    // the backend Admin/Service Account sync worker writes to this collection.
+    match /jobs/{slug} {
+      allow get, list: if true;
+      allow create, update, delete: if false;
+    }
+
+    // -----------------------------------------------------------
+    // Aggregate Portal Metadata: meta/{docId} (e.g., meta/dashboard)
+    // -----------------------------------------------------------
+    // Direct document reads (get) are allowed for public dashboard stats.
+    // Collection enumeration (list) and all client writes are strictly denied.
+    match /meta/{docId} {
+      allow get: if true;
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+
+    // -----------------------------------------------------------
+    // Default Catch-All Deny
+    // -----------------------------------------------------------
+    // Explicitly deny all read and write access to any other collection,
+    // document, or nested subcollection.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

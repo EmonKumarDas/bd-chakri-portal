@@ -1,0 +1,46 @@
+name: Auto Sync Jobs to Firebase Firestore
+
+on:
+  schedule:
+    # Runs automatically every 30 minutes
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: backend
+
+      - name: Build Rust sync engine (release)
+        working-directory: backend
+        run: cargo build --release
+
+      - name: Run Rust concurrent scraper & export JSON
+        run: ./backend/target/release/bd-jobs-api --export-json synced.json
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Firestore sync script dependencies
+        working-directory: scripts
+        run: npm install --no-audit --no-fund
+
+      - name: Push synced circulars to Firebase Firestore & ping IndexNow
+        env:
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
+          INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
+        run: node scripts/sync-firestore.mjs synced.json

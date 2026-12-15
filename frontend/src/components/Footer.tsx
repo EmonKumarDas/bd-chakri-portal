@@ -1,0 +1,142 @@
+import Link from "next/link";
+
+export function Footer() {
+  return (
+    <footer className="mt-14 border-t border-[#e2e8f0] bg-white text-[#475569]">
+      <div className="mx-auto grid max-w-[1220px] grid-cols-1 gap-8 px-4 py-10 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
+        <div>
+          <h3 className="mb-3 text-base font-bold text-[#0f172a]">
+            চাকরির ক্যাটাগরি
+          </h3>
+          <ul className="space-y-2 text-sm">
+            <li>
+              <Link href="/category/government" className="hover:text-[#1e73be]">
+                সরকারি চাকরি
+              </Link>
+            </li>
+            <li>
+              <Link href="/category/bank" className="hover:text-[#1e73be]">
+                ব্যাংক চাকরি
+              </Link>
+            </li>
+            <li>
+              <Link href="/category/defence" className="hover:text-[#1e73be]">
+                ডিফেন্স ও পুলিশ
+              </Link>
+            </li>
+            <li>
+              <Link href="/category/education" className="hover:text-[#1e73be]">
+                বিশ্ববিদ্যালয় ও শিক্ষা প্রতিষ্ঠান
+              </Link>
+            </li>
+            <li>
+              <Link href="/category/ngo" className="hover:text-[#1e73be]">
+                এনজিও চাকরি
+              </Link>
+            </li>
+            <li>
+              <Link href="/category/private" className="hover:text-[#1e73be]">
+                প্রাইভেট ও কোম্পানি
+              </Link>
+            </li>
+          </ul>
+        </div>
+
+        <div>
+          <h3 className="mb-3 text-base font-bold text-[#0f172a]">জব টুলস</h3>
+          <ul className="space-y-2 text-sm">
+            <li>
+              <Link href="/tools?tab=age" className="hover:text-[#1e73be]">
+                বয়স ক্যালকুলেটর
+              </Link>
+            </li>
+            <li>
+              <Link href="/tools?tab=photo" className="hover:text-[#1e73be]">
+                ছবি ও স্বাক্ষর রিসাইজার (টেলিটক)
+              </Link>
+            </li>
+            <li>
+              <Link href="/tools?tab=salary" className="hover:text-[#1e73be]">
+                বেতন হিসাব (পে-স্কেল ২০২৬)
+              </Link>
+            </li>
+            <li>
+              <Link href="/tools?tab=sms" className="hover:text-[#1e73be]">
+                টেলিটক SMS জেনারেটর
+              </Link>
+            </li>
+            <li>
+              <Link href="/tools?tab=gpa" className="hover:text-[#1e73be]">
+                GPA ও CGPA ক্যালকুলেটর
+              </Link>
+            </li>
+            <li>
+              <Link href="/tools?tab=taka" className="hover:text-[#1e73be]">
+                টাকা কথায় লেখা
+              </Link>
+            </li>
+          </ul>
+        </div>
+
+        <div>
+          <h3 className="mb-3 text-base font-bold text-[#0f172a]">
+            দরকারি লিংক
+          </h3>
+          <ul className="space-y-2 text-sm">
+            <li>
+              <Link href="/notice-board" className="hover:text-[#1e73be]">
+                নোটিশ বোর্ড ও পরীক্ষার সময়সূচী
+              </Link>
+            </li>
+            <li>
+              <Link href="/eligible-jobs" className="hover:text-[#1e73be]">
+                আমার যোগ্য চাকরি
+              </Link>
+            </li>
+            <li>
+              <Link href="/saved-jobs" className="hover:text-[#1e73be]">
+                চাকরি ট্র্যাকার
+              </Link>
+            </li>
+            <li>
+              <Link href="/?online=true" className="hover:text-[#1e73be]">
+                অনলাইন / টেলিটক আবেদন
+              </Link>
+            </li>
+            <li>
+              <Link href="/?hot=true" className="hover:text-[#1e73be]">
+                হট জবস সার্কুলার
+              </Link>
+            </li>
+          </ul>
+        </div>
+
+        <div>
+          <h3 className="mb-3 text-base font-bold text-[#0f172a]">
+            সাইট সম্পর্কে
+          </h3>
+          <p className="text-sm leading-relaxed text-[#64748b]">
+            বাংলাদেশের সরকারি, ব্যাংক, ডিফেন্স, এনজিও, বিশ্ববিদ্যালয়, ফার্মাসিউটিক্যালস ও
+            বেসরকারি প্রতিষ্ঠানের সর্বশেষ নিয়োগ বিজ্ঞপ্তি এবং চাকরিপ্রার্থীদের প্রয়োজনীয় সকল
+            টুলস এক জায়গায়।
+          </p>
+          <p className="mt-3 text-xs text-[#64748b]">
+            তথ্যসূত্র:{" "}
+            <a
+              href="https://bdgovtjob.net"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-[#1e73be] hover:underline"
+            >
+              bdgovtjob.net
+            </a>
+          </p>
+        </div>
+      </div>
+
+      <div className="border-t border-[#e2e8f0] bg-[#f8fafc] py-4 text-center text-xs text-[#64748b]">
+        © ২০২৬ বিডি সরকারি চাকরি — সকল অধিকার সংরক্ষিত।
+      </div>
+    </footer>
+  );
+}

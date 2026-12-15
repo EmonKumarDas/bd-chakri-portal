@@ -1,0 +1,130 @@
+@import "tailwindcss";
+
+:root {
+  --background: #f7f8f9;
+  --surface: #ffffff;
+  --foreground: #1e293b;
+  --muted: #475569;
+  --border: #e2e8f0;
+  --accent: #1e73be;
+  --accent-dark: #155a96;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-hind-siliguri), system-ui, sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-hind-siliguri), system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Clean circular detail content styling */
+.circular-prose {
+  color: #1e293b;
+  font-size: 1.03rem;
+  line-height: 1.85;
+}
+
+.circular-prose h1,
+.circular-prose h2,
+.circular-prose h3,
+.circular-prose h4 {
+  color: #0f172a;
+  font-weight: 700;
+  margin-top: 1.6rem;
+  margin-bottom: 0.7rem;
+  line-height: 1.4;
+}
+
+.circular-prose h2 {
+  font-size: 1.32rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 2px solid #e2e8f0;
+}
+
+.circular-prose h3 {
+  font-size: 1.14rem;
+}
+
+.circular-prose p {
+  margin-bottom: 0.95rem;
+}
+
+.circular-prose ul,
+.circular-prose ol {
+  margin: 0.8rem 0 1.1rem 1.4rem;
+}
+
+.circular-prose ul {
+  list-style-type: disc;
+}
+
+.circular-prose ol {
+  list-style-type: decimal;
+}
+
+.circular-prose li {
+  margin-bottom: 0.35rem;
+}
+
+.circular-prose a {
+  color: #1e73be;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.circular-prose a:hover {
+  color: #155a96;
+}
+
+.circular-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.2rem 0;
+  font-size: 0.95rem;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  display: block;
+  overflow-x: auto;
+}
+
+.circular-prose th,
+.circular-prose td {
+  padding: 0.65rem 0.9rem;
+  border: 1px solid #e2e8f0;
+  text-align: left;
+  vertical-align: top;
+}
+
+.circular-prose th {
+  background: #f1f5f9;
+  color: #0f172a;
+  font-weight: 700;
+}
+
+.circular-prose img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  margin: 1.1rem auto;
+  display: block;
+}
+
+.circular-prose blockquote {
+  border-left: 4px solid #1e73be;
+  background: #f8fafc;
+  padding: 0.85rem 1.1rem;
+  border-radius: 0 8px 8px 0;
+  margin: 1.1rem 0;
+}
