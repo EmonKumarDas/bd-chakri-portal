@@ -399,7 +399,7 @@ pub fn sanitize_content_html(html: &str) -> String {
 
     let step1 = dangerous_re.replace_all(html, "");
     let step2 = event_re.replace_all(&step1, "");
-    js_uri_re.replace_all(&step2, r#"$1="#""#).to_string()
+    js_uri_re.replace_all(&step2, "$1=\"#\"").to_string()
 }
 
 pub fn decode_title(raw: &str) -> String {
