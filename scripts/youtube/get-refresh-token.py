@@ -1,31 +1,50 @@
 #!/usr/bin/env python3
 """
-One-time interactive helper to obtain a YouTube OAuth2 Refresh Token
-for your Brand Channel (@BDChakriPortal2026).
-
-Usage:
-  1. Download OAuth Desktop client JSON from Google Cloud Console (YouTube Data API v3 enabled)
-  2. Run: python scripts/youtube/get-refresh-token.py path/to/client_secret.json
-  3. Sign in with braveprogr585@gmail.com and select "বিডি সরকারি চাকরি - BD Chakri Portal"
-  4. Copy the printed YOUTUBE_CLIENT_ID, YOUTUBE_CLIENT_SECRET, YOUTUBE_REFRESH_TOKEN into GitHub Secrets!
+One-time OAuth2 helper to obtain a YouTube Refresh Token for @BDChakriPortal2026.
+Starts a local callback server on http://localhost:8765 and saves credentials to
+a local gitignored file (or prints them for GitHub Secrets).
 """
+import json
+import os
 import sys
 from google_auth_oauthlib.flow import InstalledAppFlow
 
-SCOPES = ["https://www.googleapis.com/auth/youtube.upload"]
+SCOPES = [
+    "https://www.googleapis.com/auth/youtube.upload",
+    "https://www.googleapis.com/auth/youtube",
+]
 
 
 def main():
     if len(sys.argv) < 2:
-        print("Usage: python scripts/youtube/get-refresh-token.py <client_secret.json>")
+        print("Usage: python scripts/youtube/get-refresh-token.py <client_secret.json> [--no-browser] [out_json]")
         sys.exit(1)
 
-    flow = InstalledAppFlow.from_client_secrets_file(sys.argv[1], SCOPES)
-    creds = flow.run_local_server(port=8765, prompt="consent", access_type="offline")
-    print("\n=== Add these 3 secrets to GitHub Repository Settings -> Secrets -> Actions ===")
-    print(f"YOUTUBE_CLIENT_ID     = {creds.client_id}")
-    print(f"YOUTUBE_CLIENT_SECRET = {creds.client_secret}")
-    print(f"YOUTUBE_REFRESH_TOKEN = {creds.refresh_token}")
+    secret_path = sys.argv[1]
+    open_browser = "--no-browser" not in sys.argv
+    out_json = None
+    for arg in sys.argv[2:]:
+        if arg != "--no-browser":
+            out_json = arg
+
+    flow = InstalledAppFlow.from_client_secrets_file(secret_path, SCOPES)
+    creds = flow.run_local_server(
+        port=8765,
+        prompt="consent",
+        access_type="offline",
+        open_browser=open_browser,
+    )
+    data = {
+        "client_id": creds.client_id,
+        "client_secret": creds.client_secret,
+        "refresh_token": creds.refresh_token,
+    }
+    if out_json:
+        with open(out_json, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=2)
+        print(f"SAVED_TOKEN_FILE:{os.path.abspath(out_json)}", flush=True)
+    else:
+        print("OAUTH_COMPLETE", flush=True)
 
 
 if __name__ == "__main__":

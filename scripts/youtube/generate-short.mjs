@@ -307,14 +307,14 @@ async function main() {
   const logoUri = await fetchLogoDataUri(job.image_url);
   const sealUri = `data:image/png;base64,${fs.readFileSync(path.join(ROOT, "frontend", "public", "icon-512.png")).toString("base64")}`;
 
-  // 1. Generate Realistic Bangladeshi Bengali Neural TTS
+  // 1. Generate Humanized Bangladeshi Bengali Voiceover (Gemini 2.5 Flash Native Audio TTS -> Edge fallback)
   const scriptTxt = path.join(OUT_DIR, "speech.txt");
   const voiceMp3 = path.join(OUT_DIR, "voice.mp3");
   fs.writeFileSync(scriptTxt, scriptData.speech_script, "utf8");
-  const voices = ["bn-BD-NabanitaNeural", "bn-BD-PradeepNeural"];
+  const voices = ["Kore", "Puck", "Aoede", "Charon"];
   const pickedVoice = voices[new Date().getHours() % voices.length];
   execFileSync("python", [
-    path.join(ROOT, "scripts", "youtube", "tts_edge.py"),
+    path.join(ROOT, "scripts", "youtube", "tts_human.py"),
     scriptTxt,
     voiceMp3,
     pickedVoice,
