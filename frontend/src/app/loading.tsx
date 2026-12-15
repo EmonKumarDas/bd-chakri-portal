@@ -25,6 +25,14 @@ export default function RootLoading() {
       </div>
 
       <main className="mx-auto max-w-[1220px] px-4 pt-5 sm:px-6">
+        {/* Centered Spin Loader */}
+        <div className="mb-5 flex items-center justify-center gap-3 rounded-2xl border border-[#e2e8f0] bg-white py-5 shadow-xs">
+          <div className="h-7 w-7 animate-spin rounded-full border-[3px] border-[#1e73be]/20 border-t-[#1e73be]" />
+          <span className="text-sm font-bold text-[#1e73be]">
+            কনটেন্ট লোড হচ্ছে, অনুগ্রহ করে অপেক্ষা করুন...
+          </span>
+        </div>
+
         {/* Live Stats Skeleton */}
         <div className="mb-5 rounded-2xl border border-[#e2e8f0] bg-white p-4">
           <div className="mb-3 h-5 w-72 animate-pulse rounded bg-slate-200" />

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Calculator,
   Check,
@@ -106,6 +106,11 @@ export function JobToolsSuite({ initialTab = "age" }: { initialTab?: ToolTab }) 
 
   // 2. Photo / Signature Resizer state
   const [resizeMode, setResizeMode] = useState<"photo" | "signature">("photo");
+  const [cropStyle, setCropStyle] = useState<"cover" | "contain">("cover");
+  const [posY, setPosY] = useState<number>(12); // Top-biased default so head is never cut off
+  const [posX, setPosX] = useState<number>(50);
+  const [zoom, setZoom] = useState<number>(100);
+  const [sourceImgSrc, setSourceImgSrc] = useState<string | null>(null);
   const [resizedDataUrl, setResizedDataUrl] = useState<string | null>(null);
   const [resizedKb, setResizedKb] = useState<number>(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -152,40 +157,71 @@ export function JobToolsSuite({ initialTab = "age" }: { initialTab?: ToolTab }) 
   const ageResult = computeAge();
 
   // --- Photo Resizer handler ---
-  const handleImageResize = (file: File | undefined) => {
+  const handleImageFileSelect = (file: File | undefined) => {
     if (!file) return;
     const reader = new FileReader();
     reader.onload = () => {
-      const img = new window.Image();
-      img.onload = () => {
-        const targetW = 300;
-        const targetH = resizeMode === "photo" ? 300 : 80;
-        const canvas = document.createElement("canvas");
-        canvas.width = targetW;
-        canvas.height = targetH;
-        const ctx = canvas.getContext("2d");
-        if (!ctx) return;
-
-        ctx.fillStyle = "#ffffff";
-        ctx.fillRect(0, 0, targetW, targetH);
-
-        // Cover-crop cleanly
-        const scale = Math.max(targetW / img.width, targetH / img.height);
-        const drawW = img.width * scale;
-        const drawH = img.height * scale;
-        const offsetX = (targetW - drawW) / 2;
-        const offsetY = (targetH - drawH) / 2;
-        ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
-
-        const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
-        const bytes = Math.round((dataUrl.length * 3) / 4);
-        setResizedDataUrl(dataUrl);
-        setResizedKb(Math.max(1, Math.round(bytes / 1024)));
-      };
-      img.src = String(reader.result);
+      setSourceImgSrc(String(reader.result));
+      setPosY(resizeMode === "photo" ? 12 : 50);
+      setPosX(50);
+      setZoom(100);
     };
     reader.readAsDataURL(file);
   };
+
+  useEffect(() => {
+    if (!sourceImgSrc) return;
+    const img = new window.Image();
+    img.onload = () => {
+      const targetW = 300;
+      const targetH = resizeMode === "photo" ? 300 : 80;
+      const maxKb = resizeMode === "photo" ? 100 : 60;
+      const canvas = document.createElement("canvas");
+      canvas.width = targetW;
+      canvas.height = targetH;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, targetW, targetH);
+
+      const baseScale =
+        cropStyle === "contain"
+          ? Math.min(targetW / img.width, targetH / img.height)
+          : Math.max(targetW / img.width, targetH / img.height);
+      const scale = baseScale * (zoom / 100);
+      const drawW = img.width * scale;
+      const drawH = img.height * scale;
+
+      // Position relative to available overflow (or centered when smaller than canvas)
+      const offsetX =
+        drawW > targetW
+          ? (targetW - drawW) * (posX / 100)
+          : (targetW - drawW) / 2;
+      const offsetY =
+        drawH > targetH
+          ? (targetH - drawH) * (posY / 100)
+          : (targetH - drawH) / 2;
+
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
+
+      // Auto-tune JPEG quality to guarantee Teletalk size limit (<100KB photo, <60KB signature)
+      let quality = 0.9;
+      let dataUrl = canvas.toDataURL("image/jpeg", quality);
+      let kb = Math.max(1, Math.round(((dataUrl.length * 3) / 4) / 1024));
+      while (kb > maxKb && quality > 0.35) {
+        quality = Math.max(0.35, Number((quality - 0.08).toFixed(2)));
+        dataUrl = canvas.toDataURL("image/jpeg", quality);
+        kb = Math.max(1, Math.round(((dataUrl.length * 3) / 4) / 1024));
+      }
+
+      setResizedDataUrl(dataUrl);
+      setResizedKb(kb);
+    };
+    img.src = sourceImgSrc;
+  }, [sourceImgSrc, resizeMode, cropStyle, posX, posY, zoom]);
 
   // --- Salary calculation ---
   const selectedGrade = PAY_GRADES.find((g) => g.grade === grade) ?? PAY_GRADES[12];
@@ -339,12 +375,15 @@ export function JobToolsSuite({ initialTab = "age" }: { initialTab?: ToolTab }) 
               </p>
             </div>
 
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <button
                 type="button"
                 onClick={() => {
                   setResizeMode("photo");
-                  setResizedDataUrl(null);
+                  setCropStyle("cover");
+                  setPosY(12);
+                  setPosX(50);
+                  setZoom(100);
                 }}
                 className={`rounded-xl border px-4 py-2 text-sm font-bold ${
                   resizeMode === "photo"
@@ -358,7 +397,10 @@ export function JobToolsSuite({ initialTab = "age" }: { initialTab?: ToolTab }) 
                 type="button"
                 onClick={() => {
                   setResizeMode("signature");
-                  setResizedDataUrl(null);
+                  setCropStyle("contain");
+                  setPosY(50);
+                  setPosX(50);
+                  setZoom(100);
                 }}
                 className={`rounded-xl border px-4 py-2 text-sm font-bold ${
                   resizeMode === "signature"
@@ -375,14 +417,14 @@ export function JobToolsSuite({ initialTab = "age" }: { initialTab?: ToolTab }) 
                 ref={fileInputRef}
                 type="file"
                 accept="image/*"
-                onChange={(e) => handleImageResize(e.target.files?.[0])}
+                onChange={(e) => handleImageFileSelect(e.target.files?.[0])}
                 className="block w-full rounded-xl border border-dashed border-[#94a3b8] bg-[#f8fafc] p-4 text-sm file:mr-4 file:rounded-lg file:border-0 file:bg-[#1e73be] file:px-4 file:py-2 file:text-xs file:font-bold file:text-white hover:file:bg-[#155a96]"
               />
             </div>
 
             {resizedDataUrl && (
-              <div className="rounded-2xl border border-[#e2e8f0] bg-[#f8fafc] p-4">
-                <div className="mb-3 flex items-center justify-between text-xs font-bold text-[#047857]">
+              <div className="space-y-4 rounded-2xl border border-[#e2e8f0] bg-[#f8fafc] p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-[#047857]">
                   <span>
                     ✓ প্রস্তুত ({resizeMode === "photo" ? "300×300 px" : "300×80 px"} · ~{toBnDigits(resizedKb)} KB)
                   </span>
@@ -393,17 +435,92 @@ export function JobToolsSuite({ initialTab = "age" }: { initialTab?: ToolTab }) 
                         ? "teletalk-photo-300x300.jpg"
                         : "teletalk-signature-300x80.jpg"
                     }
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#1e73be] px-3 py-1.5 text-white hover:bg-[#155a96]"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#1e73be] px-3.5 py-2 text-white hover:bg-[#155a96]"
                   >
                     <Download className="h-3.5 w-3.5" />
                     ডাউনলোড JPG
                   </a>
                 </div>
+
+                {/* Live Crop & Framing Controls so head is NEVER cut off */}
+                <div className="space-y-3 rounded-xl border border-[#e2e8f0] bg-white p-3.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs font-bold text-[#334155]">ক্রপ স্টাইল:</span>
+                    <button
+                      type="button"
+                      onClick={() => setCropStyle("cover")}
+                      className={`rounded-lg px-2.5 py-1 text-xs font-bold ${
+                        cropStyle === "cover"
+                          ? "bg-[#1e73be] text-white"
+                          : "bg-[#f1f5f9] text-[#475569]"
+                      }`}
+                    >
+                      পাসপোর্ট ফিল (মাথা নিরাপদ)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCropStyle("contain")}
+                      className={`rounded-lg px-2.5 py-1 text-xs font-bold ${
+                        cropStyle === "contain"
+                          ? "bg-[#1e73be] text-white"
+                          : "bg-[#f1f5f9] text-[#475569]"
+                      }`}
+                    >
+                      পুরো ছবি ফিট (কাটবে না)
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <label className="block">
+                      <span className="mb-1 flex justify-between text-[11px] font-bold text-[#475569]">
+                        <span>উপর–নিচ অ্যাডজাস্ট</span>
+                        <span>{toBnDigits(posY)}%</span>
+                      </span>
+                      <input
+                        type="range"
+                        min={0}
+                        max={100}
+                        value={posY}
+                        onChange={(e) => setPosY(Number(e.target.value))}
+                        className="w-full accent-[#1e73be]"
+                      />
+                    </label>
+                    <label className="block">
+                      <span className="mb-1 flex justify-between text-[11px] font-bold text-[#475569]">
+                        <span>বাম–ডান অ্যাডজাস্ট</span>
+                        <span>{toBnDigits(posX)}%</span>
+                      </span>
+                      <input
+                        type="range"
+                        min={0}
+                        max={100}
+                        value={posX}
+                        onChange={(e) => setPosX(Number(e.target.value))}
+                        className="w-full accent-[#1e73be]"
+                      />
+                    </label>
+                    <label className="block">
+                      <span className="mb-1 flex justify-between text-[11px] font-bold text-[#475569]">
+                        <span>জুম (Zoom)</span>
+                        <span>{toBnDigits(zoom)}%</span>
+                      </span>
+                      <input
+                        type="range"
+                        min={100}
+                        max={200}
+                        value={zoom}
+                        onChange={(e) => setZoom(Number(e.target.value))}
+                        className="w-full accent-[#1e73be]"
+                      />
+                    </label>
+                  </div>
+                </div>
+
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={resizedDataUrl}
                   alt="Resized preview"
-                  className="mx-auto rounded-lg border border-[#cbd5e1] bg-white"
+                  className="mx-auto rounded-lg border border-[#cbd5e1] bg-white shadow-sm"
                 />
               </div>
             )}

@@ -7,6 +7,7 @@ import {
   SITE_NAME,
   SITE_TAGLINE,
 } from "../lib/seo";
+import { InstallAppBanner } from "../components/InstallAppBanner";
 import { RouteProgressBar } from "../components/RouteProgressBar";
 import "./globals.css";
 
@@ -39,6 +40,9 @@ export const metadata: Metadata = {
   ],
   alternates: {
     canonical: "/",
+    types: {
+      "application/rss+xml": `${siteUrl}/rss.xml`,
+    },
   },
   openGraph: {
     type: "website",
@@ -83,6 +87,7 @@ export default function RootLayout({
     <html lang="bn" className={hindSiliguri.variable}>
       <body className="min-h-screen bg-[#f7f8f9] text-[#1e293b] antialiased selection:bg-[#1e73be] selection:text-white">
         <RouteProgressBar />
+        <InstallAppBanner />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(webSiteLd) }}

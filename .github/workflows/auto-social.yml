@@ -1,0 +1,41 @@
+name: Automated Daily Social Distribution (3x Daily)
+
+on:
+  schedule:
+    # 3 times daily right after auto-blog.yml:
+    # 03:15 UTC = 9:15 AM BST | 08:15 UTC = 2:15 PM BST | 14:15 UTC = 8:15 PM BST
+    - cron: "15 3 * * *"
+    - cron: "15 8 * * *"
+    - cron: "15 14 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: auto-social-distribution
+  cancel-in-progress: false
+
+jobs:
+  distribute:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install firebase-admin
+        run: npm install --no-save firebase-admin
+
+      - name: Distribute latest circular / blog to configured social channels
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL || 'https://bd-chakri-portal.vercel.app' }}
+          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+          FB_PAGE_ACCESS_TOKEN: ${{ secrets.FB_PAGE_ACCESS_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHANNEL_ID: ${{ secrets.TELEGRAM_CHANNEL_ID }}
+          SOCIAL_WEBHOOK_URL: ${{ secrets.SOCIAL_WEBHOOK_URL }}
+        run: node scripts/distribute-social.mjs

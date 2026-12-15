@@ -6,6 +6,12 @@ export default function JobDetailLoading() {
       </div>
 
       <div className="mx-auto max-w-[1220px] px-4 pt-20 sm:px-6">
+        <div className="mb-5 flex items-center justify-center gap-3 rounded-2xl border border-[#e2e8f0] bg-white py-5 shadow-xs">
+          <div className="h-7 w-7 animate-spin rounded-full border-[3px] border-[#1e73be]/20 border-t-[#1e73be]" />
+          <span className="text-sm font-bold text-[#1e73be]">
+            সার্কুলারের বিস্তারিত লোড হচ্ছে...
+          </span>
+        </div>
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <div className="rounded-2xl border border-[#e2e8f0] bg-white p-6 lg:col-span-8">
             <div className="mb-3 flex gap-2">
