@@ -6,6 +6,12 @@ on:
     - cron: "*/30 * * * *"
   workflow_dispatch:
 
+concurrency:
+  # A manual run, GitHub's schedule, and the Cloudflare dispatcher can all
+  # request this workflow. Never run two full Firestore syncs at once.
+  group: firestore-job-sync
+  cancel-in-progress: false
+
 jobs:
   sync:
     runs-on: ubuntu-latest

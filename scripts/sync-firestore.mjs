@@ -22,6 +22,42 @@ const projectId =
 admin.initializeApp({ credential, projectId });
 const db = admin.firestore();
 
+const BATCH_SIZE = 25;
+const MAX_COMMIT_ATTEMPTS = 4;
+const RETRYABLE_GRPC_CODES = new Set([4, 8, 10, 13, 14]);
+
+function isRetryableFirestoreError(error) {
+  return (
+    RETRYABLE_GRPC_CODES.has(error?.code) ||
+    /DEADLINE_EXCEEDED|UNAVAILABLE|RESOURCE_EXHAUSTED|INTERNAL|ABORTED/i.test(
+      String(error?.message || "")
+    )
+  );
+}
+
+function delay(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function commitWithRetry(batch, label) {
+  for (let attempt = 1; attempt <= MAX_COMMIT_ATTEMPTS; attempt++) {
+    try {
+      await batch.commit();
+      return;
+    } catch (error) {
+      const canRetry =
+        attempt < MAX_COMMIT_ATTEMPTS && isRetryableFirestoreError(error);
+      if (!canRetry) throw error;
+
+      const waitMs = 1_000 * 2 ** (attempt - 1);
+      console.warn(
+        `${label} failed on attempt ${attempt}/${MAX_COMMIT_ATTEMPTS} (${error.code || "unknown"}); retrying in ${waitMs}ms...`
+      );
+      await delay(waitMs);
+    }
+  }
+}
+
 async function syncAll() {
   const jobs = Array.isArray(payload.jobs) ? payload.jobs : [];
   console.log(`Syncing ${jobs.length} jobs to Firestore project "${projectId}"...`);
@@ -66,7 +102,11 @@ async function syncAll() {
   ]);
 
   // 2. Batch upsert full job documents (for /jobs/[slug] reader pages)
-  const CHUNK_SIZE = 400;
+  // A single Commit RPC has a 10 MiB request limit and a finite deadline.
+  // Source HTML can make a 400-document batch several megabytes, which has
+  // repeatedly timed out on GitHub-hosted runners. Small batches isolate a
+  // transient failure and keep each request comfortably below that limit.
+  const CHUNK_SIZE = BATCH_SIZE;
   let written = 0;
 
   for (let i = 0; i < jobs.length; i += CHUNK_SIZE) {
@@ -85,7 +125,10 @@ async function syncAll() {
       batch.set(ref, cleanJob, { merge: true });
       written++;
     }
-    await batch.commit();
+    await commitWithRetry(
+      batch,
+      `Firestore jobs batch ${i / CHUNK_SIZE + 1} (${chunk.length} documents)`
+    );
   }
 
   console.log(
