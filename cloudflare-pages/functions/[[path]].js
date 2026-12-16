@@ -12,6 +12,7 @@ const FIRESTORE_INDEX_URL =
 let cachedJobs = null;
 let cachedAt = 0;
 const CACHE_TTL_MS = 5 * 60 * 1000;
+const PAGE_CACHE_CONTROL = "public, max-age=60, s-maxage=300, stale-while-revalidate=86400";
 
 function decodeFirestoreValue(val) {
   if (!val || typeof val !== "object") return null;
@@ -119,6 +120,44 @@ export async function onRequest(context) {
     }
   }
 
+  // Pages Functions bypass Cloudflare's normal static cache. Without this
+  // explicit cache every visitor waits for the Vercel proxy response, which
+  // can take ~20 seconds on Bangladesh routes even when Vercel has a cache hit.
+  // This portal has no personalised HTML, so cache public page responses at the
+  // edge for five minutes. Do not cache Next.js RSC flight requests.
+  const isCacheablePage =
+    request.method === "GET" && !reqUrl.searchParams.has("_rsc");
+  const edgeCache = caches.default;
+  const cacheKey = new Request(reqUrl.toString(), { method: "GET" });
+
+  if (isCacheablePage) {
+    const cached = await edgeCache.match(cacheKey);
+    if (cached) {
+      const headers = new Headers(cached.headers);
+      headers.set("X-Edge-Cache", "HIT");
+      return new Response(cached.body, {
+        status: cached.status,
+        statusText: cached.statusText,
+        headers,
+      });
+    }
+  }
+
+  const cacheResponse = (response) => {
+    if (!isCacheablePage || !response.ok) return response;
+
+    const headers = new Headers(response.headers);
+    headers.set("Cache-Control", PAGE_CACHE_CONTROL);
+    headers.set("X-Edge-Cache", "MISS");
+    const cacheableResponse = new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers,
+    });
+    context.waitUntil(edgeCache.put(cacheKey, cacheableResponse.clone()));
+    return cacheableResponse;
+  };
+
   const proxyHost = reqUrl.host;
   const targetUrl = new URL(reqUrl.pathname + reqUrl.search, ORIGIN_URL);
 
@@ -162,16 +201,16 @@ export async function onRequest(context) {
     }
     respHeaders.delete("content-length");
     respHeaders.delete("content-encoding");
-    return new Response(bodyText, {
+    return cacheResponse(new Response(bodyText, {
       status: upstream.status,
       statusText: upstream.statusText,
       headers: respHeaders,
-    });
+    }));
   }
 
-  return new Response(upstream.body, {
+  return cacheResponse(new Response(upstream.body, {
     status: upstream.status,
     statusText: upstream.statusText,
     headers: respHeaders,
-  });
+  }));
 }
