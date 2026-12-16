@@ -615,12 +615,12 @@ export function HomePortal({
                 <ul className="divide-y divide-[#f1f5f9]">
                   {dashboard.expiring_soon.map((item) => (
                     <li key={item.id} className="py-2.5 first:pt-0 last:pb-0">
-                      <Link
+                      <a
                         href={`/jobs/${item.slug}`}
                         className="line-clamp-2 text-sm font-semibold text-[#1e293b] hover:text-[#1e73be]"
                       >
                         {item.title}
-                      </Link>
+                      </a>
                       <div className="mt-1 flex items-center gap-2 text-xs">
                         <span className="rounded bg-red-50 px-1.5 py-0.5 font-bold text-red-700">
                           {item.days_left === 0
@@ -655,12 +655,12 @@ export function HomePortal({
                       {toBnDigits(idx + 1)}
                     </span>
                     <div className="min-w-0">
-                      <Link
+                      <a
                         href={`/jobs/${item.slug}`}
                         className="line-clamp-2 text-sm font-semibold text-[#1e293b] hover:text-[#1e73be]"
                       >
                         {item.title}
-                      </Link>
+                      </a>
                       <span className="mt-0.5 block text-xs text-[#475569]">
                         {item.primary_type_label_bn}
                         {item.vacancy_label ? ` · ${item.vacancy_label}` : ""}
@@ -688,12 +688,12 @@ export function HomePortal({
               <ul className="divide-y divide-[#f1f5f9]">
                 {dashboard.recent_notices.map((item) => (
                   <li key={item.id} className="py-2.5 first:pt-0 last:pb-0">
-                    <Link
+                    <a
                       href={`/jobs/${item.slug}`}
                       className="line-clamp-2 text-sm font-semibold text-[#1e293b] hover:text-[#1e73be]"
                     >
                       {item.title}
-                    </Link>
+                    </a>
                     <span className="mt-0.5 block text-xs text-[#475569]">
                       {formatBengaliDate(item.published_at)}
                     </span>

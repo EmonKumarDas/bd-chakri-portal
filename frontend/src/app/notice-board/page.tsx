@@ -48,12 +48,12 @@ export default async function NoticeBoardPage() {
                   </span>
                 </div>
                 <h2 className="text-lg font-bold text-[#0f172a]">
-                  <Link
+                  <a
                     href={`/jobs/${notice.slug}`}
                     className="hover:text-[#1e73be]"
                   >
                     {notice.title}
-                  </Link>
+                  </a>
                 </h2>
                 {notice.summary && (
                   <p className="mt-1 line-clamp-2 text-sm text-[#475569]">
@@ -62,12 +62,12 @@ export default async function NoticeBoardPage() {
                 )}
               </div>
 
-              <Link
+              <a
                 href={`/jobs/${notice.slug}`}
                 className="shrink-0 rounded-xl bg-[#eff6ff] px-4 py-2 text-center text-sm font-bold text-[#1e73be] hover:bg-[#1e73be] hover:text-white"
               >
                 বিস্তারিত →
-              </Link>
+              </a>
             </article>
           ))}
         </div>

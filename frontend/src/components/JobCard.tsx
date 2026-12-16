@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 import {
   Briefcase,
   Calendar,
@@ -64,7 +63,7 @@ export function JobCard({
   return (
     <article className="group relative flex gap-3.5 rounded-[14px] border border-[#e2e8f0] bg-white p-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-all hover:border-[#93c5fd] hover:shadow-[0_4px_14px_rgba(30,115,190,0.08)] sm:gap-4 sm:p-4">
       {/* Left Organization Logo (WebP/AVIF optimized via next/image) */}
-      <Link
+      <a
         href={`/jobs/${job.slug}`}
         aria-label={job.title}
         className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[#e3e9f2] bg-white p-1.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] sm:h-[72px] sm:w-[72px]"
@@ -82,7 +81,7 @@ export function JobCard({
         ) : (
           <Briefcase className="h-7 w-7 text-[#1e73be]" aria-hidden="true" />
         )}
-      </Link>
+      </a>
 
       {/* Main Body */}
       <div className="min-w-0 flex-1">
@@ -118,12 +117,12 @@ export function JobCard({
 
         {/* Job Title */}
         <h3 className="mb-2 text-[18px] font-bold leading-[1.45] text-[#0f172a] sm:text-[19.5px]">
-          <Link
+          <a
             href={`/jobs/${job.slug}`}
             className="transition-colors hover:text-[#155a96]"
           >
             {job.title}
-          </Link>
+          </a>
         </h3>
 
         {/* Structured Facts Row */}

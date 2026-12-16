@@ -326,12 +326,12 @@ export default async function JobDetailPage({
                   <ul className="divide-y divide-[#f1f5f9]">
                     {job.related.map((rel) => (
                       <li key={rel.id} className="py-2.5 first:pt-0 last:pb-0">
-                        <Link
+                        <a
                           href={`/jobs/${rel.slug}`}
                           className="line-clamp-2 text-sm font-semibold text-[#1e293b] hover:text-[#1e73be]"
                         >
                           {rel.title}
-                        </Link>
+                        </a>
                         <span className="mt-0.5 block text-xs text-[#64748b]">
                           {formatBengaliDate(rel.published_at)}
                           {rel.vacancy_label ? ` · ${rel.vacancy_label}` : ""}

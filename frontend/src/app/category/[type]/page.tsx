@@ -143,12 +143,12 @@ export default async function CategoryPage({
               </div>
 
               <h2 className="text-lg font-bold text-[#0f172a]">
-                <Link
+                <a
                   href={`/jobs/${job.slug}`}
                   className="hover:text-[#1e73be]"
                 >
                   {job.title}
-                </Link>
+                </a>
               </h2>
 
               {job.summary && (

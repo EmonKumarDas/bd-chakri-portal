@@ -120,12 +120,12 @@ export default function SavedJobsPage() {
                       )}
                     </div>
 
-                    <Link
+                    <a
                       href={`/jobs/${entry.job.slug}`}
                       className="text-lg font-bold text-[#0f172a] hover:text-[#1e73be]"
                     >
                       {entry.job.title}
-                    </Link>
+                    </a>
 
                     <div className="mt-1 flex items-center gap-2 text-xs text-[#64748b]">
                       <Calendar className="h-3.5 w-3.5" />
