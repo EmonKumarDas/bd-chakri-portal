@@ -1,11 +1,8 @@
-name: Automated Bangla Job Shorts (YouTube 6x Daily)
+name: Automated Bangla Job Shorts (YouTube 4x Daily)
 
 on:
-  schedule:
-    # 6 times daily at peak Bangladesh hours (max free YouTube API quota: 6 x 1600 = 9600 / 10000 units/day):
-    # 02:00 UTC (8 AM), 05:00 UTC (11 AM), 08:00 UTC (2 PM),
-    # 11:00 UTC (5 PM), 14:00 UTC (8 PM), 16:00 UTC (10 PM) BST
-    - cron: "0 2,5,8,11,14,16 * * *"
+  # Triggered reliably on exact schedule by Cloudflare Cron Scheduler (bd-chakri-scheduler)
+  # to avoid duplicate uploads from GitHub Actions free-tier cron drift.
   workflow_dispatch:
 
 concurrency:

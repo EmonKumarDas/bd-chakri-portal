@@ -97,6 +97,27 @@ def main():
     print(f"✅ Uploaded YouTube Short: https://youtube.com/shorts/{video_id}")
     mark_posted_in_firestore(meta["slug"], video_id)
 
+    # Auto-post engaging first comment with direct apply link (Shorts viewers check comments!)
+    comment_text = meta.get("pinned_comment", "").strip()
+    if video_id and comment_text:
+        try:
+            youtube.commentThreads().insert(
+                part="snippet",
+                body={
+                    "snippet": {
+                        "videoId": video_id,
+                        "topLevelComment": {
+                            "snippet": {
+                                "textOriginal": comment_text
+                            }
+                        }
+                    }
+                },
+            ).execute()
+            print(f"💬 Posted first comment with apply link on {video_id}")
+        except Exception as exc:
+            print(f"⚠️ Comment post skipped (non-fatal): {exc}")
+
 
 if __name__ == "__main__":
     main()

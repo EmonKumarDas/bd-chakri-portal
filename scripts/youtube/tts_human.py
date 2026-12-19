@@ -24,10 +24,10 @@ def synthesize_gemini_tts(text: str, out_mp3: str, voice_name: str = "Kore") -> 
         return False
 
     styled_prompt = (
-        "Read the following Bangladeshi Bengali job news update in a warm, natural, "
-        "energetic, completely human Bangladeshi TV/YouTube presenter voice. "
-        "Use natural conversational Dhaka Bengali intonation, slight friendly enthusiasm, "
-        "and natural short pauses between sentences—never sound robotic or monotone:\n\n"
+        "Speak the following Bangladeshi Bengali job news Short in a crisp, energetic, "
+        "engaging, completely natural human Dhaka presenter voice—like a top viral Bangladeshi "
+        "tech/career YouTuber. Keep the pace lively and confident with natural emphasis on "
+        "numbers and deadlines, no slow dragging, and never sound robotic:\n\n"
         f"{text}"
     )
 
