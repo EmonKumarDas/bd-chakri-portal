@@ -20,6 +20,16 @@
   "observability": {
     "enabled": true
   },
+  "routes": [
+    {
+      "pattern": "bdgovtchakri.com",
+      "custom_domain": true
+    },
+    {
+      "pattern": "www.bdgovtchakri.com",
+      "custom_domain": true
+    }
+  ],
   "vars": {
     "NEXT_PUBLIC_SITE_URL": "https://bdgovtchakri.com"
   }
