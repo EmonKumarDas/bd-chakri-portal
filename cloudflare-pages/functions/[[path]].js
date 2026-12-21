@@ -8,9 +8,13 @@ const ORIGIN_HOST = "bd-chakri-portal.vercel.app";
 const ORIGIN_URL = `https://${ORIGIN_HOST}`;
 const FIRESTORE_INDEX_URL =
   "https://firestore.googleapis.com/v1/projects/bd-chakri-portal-2026/databases/(default)/documents/meta/jobs_index";
+const FIRESTORE_BLOGS_URL =
+  "https://firestore.googleapis.com/v1/projects/bd-chakri-portal-2026/databases/(default)/documents/meta/blogs_index";
 
 let cachedJobs = null;
 let cachedAt = 0;
+let cachedBlogs = null;
+let cachedBlogsAt = 0;
 const CACHE_TTL_MS = 5 * 60 * 1000;
 const PAGE_CACHE_CONTROL = "public, max-age=60, s-maxage=300, stale-while-revalidate=86400";
 
@@ -104,6 +108,149 @@ async function handleApiJobs(reqUrl) {
   );
 }
 
+function escapeXml(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+}
+
+async function getBlogsIndex() {
+  const now = Date.now();
+  if (cachedBlogs && now - cachedBlogsAt < CACHE_TTL_MS) {
+    return cachedBlogs;
+  }
+  const res = await fetch(FIRESTORE_BLOGS_URL, {
+    cf: { cacheTtl: 180, cacheEverything: true },
+  });
+  if (!res.ok) return [];
+  const doc = await res.json();
+  const items = decodeFirestoreValue(doc?.fields?.items) || [];
+  cachedBlogs = items;
+  cachedBlogsAt = now;
+  return items;
+}
+
+async function handleSitemapXml(reqUrl) {
+  const base = `https://${reqUrl.host}`;
+  const [jobs, blogs] = await Promise.all([getJobsIndex(), getBlogsIndex()]);
+  const nowIso = new Date().toISOString();
+
+  const staticPaths = [
+    ["/", "hourly", "1.0"],
+    ["/blog", "daily", "0.9"],
+    ["/notice-board", "hourly", "0.9"],
+    ["/eligible-jobs", "daily", "0.85"],
+    ["/tools", "weekly", "0.85"],
+    ["/age-calculator", "weekly", "0.9"],
+    ["/photo-resizer", "weekly", "0.9"],
+    ["/teletalk-sms", "weekly", "0.9"],
+    ["/salary-calculator", "weekly", "0.85"],
+    ["/about", "monthly", "0.5"],
+    ["/contact", "monthly", "0.5"],
+    ["/privacy-policy", "monthly", "0.4"],
+    ["/disclaimer", "monthly", "0.4"],
+  ];
+
+  const categories = [
+    "government",
+    "defence",
+    "bank",
+    "education",
+    "ngo",
+    "pharma",
+    "private",
+    "online-apply",
+    "exam-notice",
+  ];
+
+  const urls = [];
+  for (const [p, freq, prio] of staticPaths) {
+    urls.push(`<url><loc>${base}${p}</loc><lastmod>${nowIso}</lastmod><changefreq>${freq}</changefreq><priority>${prio}</priority></url>`);
+  }
+  for (const c of categories) {
+    urls.push(`<url><loc>${base}/category/${c}</loc><lastmod>${nowIso}</lastmod><changefreq>hourly</changefreq><priority>0.9</priority></url>`);
+  }
+  for (const b of blogs) {
+    if (!b?.slug) continue;
+    const mod = b.updated_at || b.published_at || nowIso;
+    urls.push(`<url><loc>${base}/blog/${escapeXml(b.slug)}</loc><lastmod>${escapeXml(mod)}</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>`);
+  }
+  const seen = new Set();
+  for (const j of jobs) {
+    if (!j?.slug || seen.has(j.slug)) continue;
+    seen.add(j.slug);
+    const mod = j.updated_at || j.published_at || nowIso;
+    const prio = j.is_hot ? "0.85" : "0.75";
+    urls.push(`<url><loc>${base}/jobs/${escapeXml(j.slug)}</loc><lastmod>${escapeXml(mod)}</lastmod><changefreq>daily</changefreq><priority>${prio}</priority></url>`);
+  }
+
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>`;
+  return new Response(xml, {
+    headers: {
+      "Content-Type": "application/xml; charset=utf-8",
+      "Cache-Control": "public, max-age=180, s-maxage=300",
+    },
+  });
+}
+
+async function handleRssXml(reqUrl) {
+  const base = `https://${reqUrl.host}`;
+  const [jobs, blogs] = await Promise.all([getJobsIndex(), getBlogsIndex()]);
+  const items = [];
+
+  for (const b of blogs.slice(0, 10)) {
+    const link = `${base}/blog/${b.slug}`;
+    const d = b.published_at ? new Date(b.published_at) : new Date();
+    const pub = Number.isNaN(d.getTime()) ? new Date().toUTCString() : d.toUTCString();
+    items.push(`    <item>
+      <title>${escapeXml(b.title)}</title>
+      <link>${escapeXml(link)}</link>
+      <guid isPermaLink="true">${escapeXml(link)}</guid>
+      <pubDate>${pub}</pubDate>
+      <category>${escapeXml(b.category || "ক্যারিয়ার ব্লগ")}</category>
+      <description>${escapeXml(b.excerpt || b.title)}</description>
+    </item>`);
+  }
+
+  for (const j of jobs.slice(0, 25)) {
+    const link = `${base}/jobs/${j.slug}`;
+    const d = j.published_at ? new Date(j.published_at) : new Date();
+    const pub = Number.isNaN(d.getTime()) ? new Date().toUTCString() : d.toUTCString();
+    const desc = `${j.summary || j.title}${j.deadline_text ? ` | শেষ তারিখ: ${j.deadline_text}` : ""}${j.vacancy_label ? ` | পদসংখ্যা: ${j.vacancy_label}` : ""}`;
+    items.push(`    <item>
+      <title>${escapeXml(j.title)}</title>
+      <link>${escapeXml(link)}</link>
+      <guid isPermaLink="true">${escapeXml(link)}</guid>
+      <pubDate>${pub}</pubDate>
+      <category>${escapeXml(j.primary_type_label_bn || "সরকারি চাকরি")}</category>
+      <description>${escapeXml(desc)}</description>
+    </item>`);
+  }
+
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>বিডি সরকারি চাকরি — সরকারি ও বেসরকারি চাকরির খবর</title>
+    <link>${base}/</link>
+    <description>বাংলাদেশের সকল সরকারি, ব্যাংক, ডিফেন্স, এনজিও, বিশ্ববিদ্যালয় ও প্রাইভেট চাকরির নিয়োগ বিজ্ঞপ্তি এবং ফ্রি জব টুলস।</description>
+    <language>bn-BD</language>
+    <lastBuildDate>${new Date().toUTCString()}</lastBuildDate>
+    <atom:link href="${base}/rss.xml" rel="self" type="application/rss+xml" />
+${items.join("\n")}
+  </channel>
+</rss>`;
+
+  return new Response(xml, {
+    headers: {
+      "Content-Type": "application/rss+xml; charset=utf-8",
+      "Cache-Control": "public, max-age=180, s-maxage=300",
+    },
+  });
+}
+
 export async function onRequest(context) {
   const { request } = context;
   const reqUrl = new URL(request.url);
@@ -114,7 +261,7 @@ export async function onRequest(context) {
     return Response.redirect(reqUrl.toString(), 301);
   }
 
-  // Instant Dhaka-edge /api/jobs handler for pagination, search & filters!
+  // Instant Dhaka-edge /api/jobs, /sitemap.xml, and /rss.xml handlers!
   if (reqUrl.pathname === "/api/jobs") {
     try {
       return await handleApiJobs(reqUrl);
@@ -124,6 +271,14 @@ export async function onRequest(context) {
         { status: 500, headers: { "Content-Type": "application/json" } }
       );
     }
+  }
+
+  if (reqUrl.pathname === "/sitemap.xml") {
+    return await handleSitemapXml(reqUrl);
+  }
+
+  if (reqUrl.pathname === "/rss.xml") {
+    return await handleRssXml(reqUrl);
   }
 
   // Pages Functions bypass Cloudflare's normal static cache. Without this
