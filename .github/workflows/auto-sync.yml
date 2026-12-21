@@ -57,3 +57,21 @@ jobs:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: node scripts/enrich-jobs-gemini.mjs
+
+      - name: Warm Vercel ISR & Cloudflare Edge cache for new circulars
+        continue-on-error: true
+        run: |
+          node -e '
+          (async () => {
+            const base = "https://bdgovtchakri.com";
+            const origin = "https://bd-chakri-portal.vercel.app";
+            const res = await fetch(base + "/api/jobs?page=1&limit=8");
+            const data = await res.json();
+            const paths = ["/", "/notice-board", "/eligible-jobs", "/sitemap.xml", ...(data.data || []).map(j => "/jobs/" + j.slug)];
+            await Promise.allSettled(paths.flatMap(p => [
+              fetch(origin + p, { signal: AbortSignal.timeout(10000) }),
+              fetch(base + p, { signal: AbortSignal.timeout(10000) })
+            ]));
+            console.log("Warmed paths:", paths.length);
+          })();
+          '

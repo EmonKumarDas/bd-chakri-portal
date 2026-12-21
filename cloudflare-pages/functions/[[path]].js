@@ -343,9 +343,15 @@ export async function onRequest(context) {
   // Cache BOTH full HTML GETs and Next.js App Router ?_rsc= client-navigation
   // payloads in Cloudflare's edge cache (with Stale-While-Revalidate) so in-app
   // clicks never stall waiting on the Vercel origin.
+  // Normalize Next.js's random ?_rsc=<token> so all visitors share the same cache entry.
   const isCacheablePage = request.method === "GET";
   const edgeCache = caches.default;
-  const cacheKey = new Request(reqUrl.toString(), { method: "GET" });
+  const cacheUrl = new URL(reqUrl.toString());
+  if (cacheUrl.searchParams.has("_rsc")) {
+    cacheUrl.searchParams.delete("_rsc");
+    cacheUrl.searchParams.set("__rsc", "1");
+  }
+  const cacheKey = new Request(cacheUrl.toString(), { method: "GET" });
 
   const proxyHost = reqUrl.host;
   const targetUrl = new URL(reqUrl.pathname + reqUrl.search, ORIGIN_URL);
@@ -360,6 +366,10 @@ export async function onRequest(context) {
   if (accept) forwardHeaders.set("accept", accept);
   const acceptLang = request.headers.get("accept-language");
   if (acceptLang) forwardHeaders.set("accept-language", acceptLang);
+  for (const h of ["rsc", "next-router-state-tree", "next-router-prefetch", "next-router-segment-prefetch"]) {
+    const val = request.headers.get(h);
+    if (val) forwardHeaders.set(h, val);
+  }
 
   const makeInit = (timeoutMs) => {
     const reqInit = {
@@ -367,14 +377,6 @@ export async function onRequest(context) {
       headers: forwardHeaders,
       redirect: "manual",
       signal: AbortSignal.timeout(timeoutMs),
-      ...(request.method === "GET" || request.method === "HEAD"
-        ? {
-            cf: {
-              cacheTtl: reqUrl.pathname.startsWith("/_next/static/") ? 31536000 : 180,
-              cacheEverything: true,
-            },
-          }
-        : {}),
     };
     if (request.method !== "GET" && request.method !== "HEAD") {
       reqInit.body = request.body;

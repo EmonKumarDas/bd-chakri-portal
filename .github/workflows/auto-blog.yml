@@ -45,3 +45,19 @@ jobs:
           else
             node scripts/generate-daily-blog.mjs
           fi
+
+      - name: Warm Vercel ISR & Cloudflare Edge cache for blog & sitemap
+        continue-on-error: true
+        run: |
+          node -e '
+          (async () => {
+            const urls = [
+              "https://bd-chakri-portal.vercel.app/blog",
+              "https://bdgovtchakri.com/blog",
+              "https://bdgovtchakri.com/sitemap.xml",
+              "https://bdgovtchakri.com/rss.xml"
+            ];
+            await Promise.allSettled(urls.map(u => fetch(u, { signal: AbortSignal.timeout(10000) })));
+            console.log("Warmed blog & sitemap URLs");
+          })();
+          '
