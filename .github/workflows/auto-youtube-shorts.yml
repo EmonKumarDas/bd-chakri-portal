@@ -41,7 +41,7 @@ jobs:
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL || 'https://bd-chakri-portal.vercel.app' }}
+          SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL || 'https://bdgovtchakri.com' }}
         run: node scripts/youtube/generate-short.mjs tmp_short
 
       - name: Upload Short to YouTube Channel (@BDChakriPortal2026)

@@ -7,13 +7,11 @@ export const SITE_DESCRIPTION =
   "বাংলাদেশের সকল সরকারি, ব্যাংক, ডিফেন্স, এনজিও, বিশ্ববিদ্যালয়, ফার্মাসিউটিক্যালস ও প্রাইভেট চাকরির নিয়োগ বিজ্ঞপ্তি, পরীক্ষার সময়সূচি, ফলাফল এবং ফ্রি জব টুলস।";
 
 export function getSiteUrl(): string {
-  const envUrl =
-    process.env.NEXT_PUBLIC_SITE_URL ||
-    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "");
-  if (envUrl) {
+  const envUrl = process.env.NEXT_PUBLIC_SITE_URL || "";
+  if (envUrl && !envUrl.includes("localhost")) {
     return envUrl.replace(/\/+$/, "");
   }
-  return "http://localhost:3000";
+  return "https://bdgovtchakri.com";
 }
 
 export function absoluteUrl(path: string): string {

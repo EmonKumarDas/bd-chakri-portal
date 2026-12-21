@@ -14,7 +14,7 @@
 import { initializeApp, cert } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
 
-const SITE_URL = (process.env.SITE_URL || "https://bd-chakri-portal.vercel.app").replace(/\/$/, "");
+const SITE_URL = (process.env.SITE_URL || "https://bdgovtchakri.com").replace(/\/$/, "");
 const FB_PAGE_ID = (process.env.FB_PAGE_ID || "").trim();
 const FB_PAGE_ACCESS_TOKEN = (process.env.FB_PAGE_ACCESS_TOKEN || "").trim();
 const TELEGRAM_BOT_TOKEN = (process.env.TELEGRAM_BOT_TOKEN || "").trim();

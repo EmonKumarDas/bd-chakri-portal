@@ -108,6 +108,12 @@ export async function onRequest(context) {
   const { request } = context;
   const reqUrl = new URL(request.url);
 
+  // Canonical SEO 301 redirect: www.bdgovtchakri.com -> https://bdgovtchakri.com
+  if (reqUrl.hostname === "www.bdgovtchakri.com") {
+    reqUrl.hostname = "bdgovtchakri.com";
+    return Response.redirect(reqUrl.toString(), 301);
+  }
+
   // Instant Dhaka-edge /api/jobs handler for pagination, search & filters!
   if (reqUrl.pathname === "/api/jobs") {
     try {

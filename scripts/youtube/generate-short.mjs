@@ -19,7 +19,7 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 
 const ROOT = process.cwd();
-const SITE_URL = (process.env.SITE_URL || "https://bd-chakri-portal.pages.dev").replace(/\/$/, "");
+const SITE_URL = (process.env.SITE_URL || "https://bdgovtchakri.com").replace(/\/$/, "");
 const SITE_HOST = SITE_URL.replace(/^https?:\/\//, "");
 const GEMINI_API_KEY = (process.env.GEMINI_API_KEY || "").trim();
 const OUT_DIR = path.resolve(process.argv[2] || path.join(ROOT, "tmp_short"));
