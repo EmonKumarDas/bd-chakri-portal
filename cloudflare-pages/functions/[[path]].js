@@ -252,13 +252,36 @@ ${items.join("\n")}
 }
 
 export async function onRequest(context) {
-  const { request } = context;
+  const { request, env } = context;
   const reqUrl = new URL(request.url);
 
   // Canonical SEO 301 redirect: www.bdgovtchakri.com -> https://bdgovtchakri.com
   if (reqUrl.hostname === "www.bdgovtchakri.com") {
     reqUrl.hostname = "bdgovtchakri.com";
     return Response.redirect(reqUrl.toString(), 301);
+  }
+
+  // Serve bundled static assets (CSS, JS, WOFF2 fonts, icons, manifest, sw.js)
+  // directly from Cloudflare Pages CDN in ~5ms without hitting Vercel!
+  if (
+    env &&
+    env.ASSETS &&
+    (reqUrl.pathname.startsWith("/_next/static/") ||
+      reqUrl.pathname === "/manifest.webmanifest" ||
+      reqUrl.pathname === "/sw.js" ||
+      reqUrl.pathname === "/favicon.ico" ||
+      reqUrl.pathname === "/robots.txt" ||
+      reqUrl.pathname.startsWith("/icon") ||
+      reqUrl.pathname === "/apple-icon.png")
+  ) {
+    try {
+      const assetRes = await env.ASSETS.fetch(request);
+      if (assetRes && assetRes.status !== 404) {
+        return assetRes;
+      }
+    } catch {
+      // Fall through to origin proxy if ASSETS lookup fails
+    }
   }
 
   // Serve static root assets directly from Cloudflare Pages ASSETS (never proxy to slow origin)
@@ -347,6 +370,7 @@ export async function onRequest(context) {
   const isCacheablePage = request.method === "GET";
   const edgeCache = caches.default;
   const cacheUrl = new URL(reqUrl.toString());
+  cacheUrl.searchParams.set("__cfv", "2");
   if (cacheUrl.searchParams.has("_rsc")) {
     cacheUrl.searchParams.delete("_rsc");
     cacheUrl.searchParams.set("__rsc", "1");
