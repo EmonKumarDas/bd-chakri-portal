@@ -261,6 +261,28 @@ export async function onRequest(context) {
     return Response.redirect(reqUrl.toString(), 301);
   }
 
+  // Serve static root assets directly from Cloudflare Pages ASSETS (never proxy to slow origin)
+  const isStaticRootAsset =
+    reqUrl.pathname === "/favicon.ico" ||
+    reqUrl.pathname === "/icon.png" ||
+    reqUrl.pathname === "/apple-icon.png" ||
+    reqUrl.pathname === "/og-image.png" ||
+    reqUrl.pathname === "/sw.js" ||
+    reqUrl.pathname === "/manifest.webmanifest" ||
+    reqUrl.pathname === "/bdchakri2026indexnowkey.txt" ||
+    reqUrl.pathname === "/googlea1d8f01a3b347dc5.html" ||
+    /^\/icon-\d+\.png$/.test(reqUrl.pathname);
+
+  if (isStaticRootAsset && context.env && context.env.ASSETS) {
+    const assetRes = await context.env.ASSETS.fetch(request);
+    if (assetRes.ok) {
+      const h = new Headers(assetRes.headers);
+      h.set("Cache-Control", "public, max-age=604800, stale-while-revalidate=86400");
+      h.set("X-Edge-Asset", "HIT");
+      return new Response(assetRes.body, { status: 200, headers: h });
+    }
+  }
+
   // Instant Dhaka-edge /api/jobs, /sitemap.xml, and /rss.xml handlers!
   if (reqUrl.pathname === "/api/jobs") {
     try {
@@ -271,6 +293,17 @@ export async function onRequest(context) {
         { status: 500, headers: { "Content-Type": "application/json" } }
       );
     }
+  }
+
+  if (reqUrl.pathname === "/robots.txt") {
+    const base = `https://${reqUrl.host}`;
+    const body = `User-Agent: *\nAllow: /\nDisallow: /api/\nDisallow: /saved-jobs\n\nUser-Agent: Googlebot\nAllow: /\n\nUser-Agent: Bingbot\nAllow: /\n\nUser-Agent: OAI-SearchBot\nAllow: /\n\nUser-Agent: PerplexityBot\nAllow: /\n\nHost: ${base}\nSitemap: ${base}/sitemap.xml\n`;
+    return new Response(body, {
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Cache-Control": "public, max-age=3600, s-maxage=86400",
+      },
+    });
   }
 
   if (reqUrl.pathname === "/sitemap.xml") {
@@ -307,8 +340,10 @@ export async function onRequest(context) {
   // can take ~20 seconds on Bangladesh routes even when Vercel has a cache hit.
   // This portal has no personalised HTML, so cache public page responses at the
   // edge for five minutes. Do not cache Next.js RSC flight requests.
-  const isCacheablePage =
-    request.method === "GET" && !reqUrl.searchParams.has("_rsc");
+  // Cache BOTH full HTML GETs and Next.js App Router ?_rsc= client-navigation
+  // payloads in Cloudflare's edge cache (with Stale-While-Revalidate) so in-app
+  // clicks never stall waiting on the Vercel origin.
+  const isCacheablePage = request.method === "GET";
   const edgeCache = caches.default;
   const cacheKey = new Request(reqUrl.toString(), { method: "GET" });
 
@@ -350,13 +385,13 @@ export async function onRequest(context) {
   async function fetchAndBuildResponse() {
     let upstream;
     let lastError;
-    for (let attempt = 0; attempt < 2; attempt++) {
+    for (let attempt = 0; attempt < 3; attempt++) {
       try {
-        upstream = await fetch(targetUrl.toString(), makeInit(15000));
-        if (upstream.status < 500 || attempt === 1) break;
+        upstream = await fetch(targetUrl.toString(), makeInit(4500));
+        if (upstream.status < 500 || attempt === 2) break;
       } catch (err) {
         lastError = err;
-        if (attempt === 1) {
+        if (attempt === 2) {
           return new Response(
             `<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta http-equiv="refresh" content="2"><title>লোড হচ্ছে — বিডি সরকারি চাকরি</title></head><body style="font-family:sans-serif;text-align:center;padding:3rem"><h2>পেজটি পুনরায় লোড হচ্ছে...</h2><p>অনুগ্রহ করে ২ সেকেন্ড অপেক্ষা করুন অথবা রিলোড দিন।</p></body></html>`,
             {
