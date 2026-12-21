@@ -1,15 +1,3 @@
-import { getApps, initializeApp, type FirebaseApp } from "firebase/app";
-import {
-  collection,
-  doc,
-  getDoc,
-  getDocs,
-  getFirestore,
-  limit as fsLimit,
-  orderBy,
-  query,
-  type Firestore,
-} from "firebase/firestore";
 import type {
   BlogDetail,
   BlogSummary,
@@ -29,38 +17,72 @@ const PROJECT_ID =
 const API_KEY =
   process.env.NEXT_PUBLIC_FIREBASE_API_KEY ||
   "AIzaSyC23h6toxdWdUfaslMcL8agsLdFDh3mW6o";
-const APP_ID =
-  process.env.NEXT_PUBLIC_FIREBASE_APP_ID ||
-  "1:148277129589:web:89b425afbb662c75d9a33c";
+
+const FIRESTORE_BASE = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents`;
 
 export function isFirestoreConfigured(): boolean {
   return Boolean(PROJECT_ID && API_KEY);
 }
 
-let cachedApp: FirebaseApp | null = null;
-let cachedDb: Firestore | null = null;
+type FirestoreRawValue =
+  | { stringValue: string }
+  | { integerValue: string | number }
+  | { doubleValue: number }
+  | { booleanValue: boolean }
+  | { nullValue: null }
+  | { timestampValue: string }
+  | { arrayValue: { values?: FirestoreRawValue[] } }
+  | { mapValue: { fields?: Record<string, FirestoreRawValue> } };
 
-function getDb(): Firestore {
-  if (cachedDb) return cachedDb;
-  if (!cachedApp) {
-    const existing = getApps();
-    cachedApp =
-      existing.length > 0
-        ? existing[0]
-        : initializeApp({
-            apiKey: API_KEY,
-            authDomain:
-              process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN ||
-              `${PROJECT_ID}.firebaseapp.com`,
-            projectId: PROJECT_ID,
-            storageBucket:
-              process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET ||
-              `${PROJECT_ID}.firebasestorage.app`,
-            appId: APP_ID,
-          });
+function decodeFirestoreValue(val: FirestoreRawValue | undefined): unknown {
+  if (!val || typeof val !== "object") return null;
+  if ("stringValue" in val) return val.stringValue;
+  if ("integerValue" in val) return Number(val.integerValue);
+  if ("doubleValue" in val) return Number(val.doubleValue);
+  if ("booleanValue" in val) return Boolean(val.booleanValue);
+  if ("nullValue" in val) return null;
+  if ("timestampValue" in val) return val.timestampValue;
+  if ("arrayValue" in val) {
+    return (val.arrayValue.values || []).map((v) => decodeFirestoreValue(v));
   }
-  cachedDb = getFirestore(cachedApp);
-  return cachedDb;
+  if ("mapValue" in val) {
+    const out: Record<string, unknown> = {};
+    const fields = val.mapValue.fields || {};
+    for (const [k, v] of Object.entries(fields)) {
+      out[k] = decodeFirestoreValue(v);
+    }
+    return out;
+  }
+  return null;
+}
+
+function decodeFirestoreDocument<T>(docJson: {
+  fields?: Record<string, FirestoreRawValue>;
+}): T {
+  const out: Record<string, unknown> = {};
+  const fields = docJson.fields || {};
+  for (const [k, v] of Object.entries(fields)) {
+    out[k] = decodeFirestoreValue(v);
+  }
+  return out as T;
+}
+
+async function fetchFirestoreDoc<T>(
+  collectionName: string,
+  docId: string
+): Promise<T | null> {
+  const url = `${FIRESTORE_BASE}/${collectionName}/${encodeURIComponent(docId)}`;
+  const res = await fetch(url, {
+    next: { revalidate: 300 },
+  });
+  if (res.status === 404) return null;
+  if (!res.ok) {
+    throw new Error(`Firestore REST error (${res.status}) for ${collectionName}/${docId}`);
+  }
+  const json = (await res.json()) as {
+    fields?: Record<string, FirestoreRawValue>;
+  };
+  return decodeFirestoreDocument<T>(json);
 }
 
 interface StoredJobDoc extends JobSummary {
@@ -86,15 +108,12 @@ async function loadMetaDoc() {
   if (metaCache && metaCache.expiresAt > now) {
     return metaCache.data;
   }
-  const db = getDb();
-  const snap = await getDoc(doc(db, "meta", "dashboard"));
-  const data = snap.exists()
-    ? (snap.data() as {
-        live_stats?: LiveSiteStats;
-        types?: JobTypeInfo[];
-        total_cached?: number;
-      })
-    : {};
+  const data =
+    (await fetchFirestoreDoc<{
+      live_stats?: LiveSiteStats;
+      types?: JobTypeInfo[];
+      total_cached?: number;
+    }>("meta", "dashboard")) || {};
   metaCache = { data, expiresAt: now + CACHE_TTL_MS };
   return data;
 }
@@ -109,49 +128,14 @@ async function loadJobsIndexFromFirestore(): Promise<JobSummary[]> {
     return indexCache.data;
   }
 
-  const db = getDb();
-  const idxSnap = await getDoc(doc(db, "meta", "jobs_index"));
-  if (idxSnap.exists()) {
-    const payload = idxSnap.data() as { items?: JobSummary[] };
-    const items = Array.isArray(payload.items) ? payload.items : [];
-    if (items.length > 0) {
-      indexCache = { data: items, expiresAt: now + CACHE_TTL_MS };
-      return items;
-    }
-  }
-
-  // Fallback if meta/jobs_index hasn't been written yet
-  const q = query(
-    collection(db, "jobs"),
-    orderBy("published_at", "desc"),
-    fsLimit(120)
+  const payload = await fetchFirestoreDoc<{ items?: JobSummary[] }>(
+    "meta",
+    "jobs_index"
   );
-  const snap = await getDocs(q);
-  const items = snap.docs.map((d) => {
-    const j = d.data() as StoredJobDoc;
-    return {
-      id: j.id,
-      slug: j.slug,
-      title: j.title,
-      summary: j.summary,
-      primary_type: j.primary_type,
-      primary_type_label_bn: j.primary_type_label_bn,
-      primary_type_label_en: j.primary_type_label_en,
-      types: j.types ?? [],
-      is_hot: Boolean(j.is_hot),
-      is_online_apply: Boolean(j.is_online_apply),
-      is_new: Boolean(j.is_new),
-      vacancy_label: j.vacancy_label ?? null,
-      education_levels: j.education_levels ?? [],
-      deadline_text: j.deadline_text ?? null,
-      days_left: j.days_left ?? null,
-      image_url: j.image_url ?? null,
-      published_at: j.published_at,
-      updated_at: j.updated_at,
-      source_url: j.source_url,
-    };
-  });
-  indexCache = { data: items, expiresAt: now + CACHE_TTL_MS };
+  const items = payload && Array.isArray(payload.items) ? payload.items : [];
+  if (items.length > 0) {
+    indexCache = { data: items, expiresAt: now + CACHE_TTL_MS };
+  }
   return items;
 }
 
@@ -253,14 +237,12 @@ export async function fetchJobsFromFirestore(
 export async function fetchJobDetailFromFirestore(
   slug: string
 ): Promise<JobDetailResponse | null> {
-  const db = getDb();
-  const [snap, allJobs] = await Promise.all([
-    getDoc(doc(db, "jobs", slug)),
+  const [docData, allJobs] = await Promise.all([
+    fetchFirestoreDoc<StoredJobDoc>("jobs", slug),
     loadJobsIndexFromFirestore(),
   ]);
-  if (!snap.exists()) return null;
+  if (!docData) return null;
 
-  const docData = snap.data() as StoredJobDoc;
   const related = allJobs
     .filter(
       (j) => j.id !== docData.id && j.primary_type === docData.primary_type
@@ -285,10 +267,11 @@ export async function fetchBlogsFromFirestore(): Promise<BlogSummary[]> {
   if (blogsIndexCache && blogsIndexCache.expiresAt > now) {
     return blogsIndexCache.data;
   }
-  const db = getDb();
-  const snap = await getDoc(doc(db, "meta", "blogs_index"));
-  if (snap.exists()) {
-    const payload = snap.data() as { items?: BlogSummary[] };
+  const payload = await fetchFirestoreDoc<{ items?: BlogSummary[] }>(
+    "meta",
+    "blogs_index"
+  );
+  if (payload) {
     const items = Array.isArray(payload.items) ? payload.items : [];
     blogsIndexCache = { data: items, expiresAt: now + CACHE_TTL_MS };
     return items;
@@ -299,14 +282,11 @@ export async function fetchBlogsFromFirestore(): Promise<BlogSummary[]> {
 export async function fetchBlogDetailFromFirestore(
   slug: string
 ): Promise<{ blog: BlogDetail; related: BlogSummary[] } | null> {
-  const db = getDb();
-  const [snap, allBlogs] = await Promise.all([
-    getDoc(doc(db, "meta", `blog_${slug}`)),
+  const [blog, allBlogs] = await Promise.all([
+    fetchFirestoreDoc<BlogDetail>("meta", `blog_${slug}`),
     fetchBlogsFromFirestore(),
   ]);
-  if (!snap.exists()) return null;
-  const blog = snap.data() as BlogDetail;
+  if (!blog) return null;
   const related = allBlogs.filter((b) => b.slug !== slug).slice(0, 5);
   return { blog, related };
 }
-
