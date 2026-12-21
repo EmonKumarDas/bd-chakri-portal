@@ -1,0 +1,20 @@
+{
+  "id": "/",
+  "name": "বিডি সরকারি চাকরি — সকল সরকারি ও বেসরকারি নিয়োগ বিজ্ঞপ্তি",
+  "short_name": "বিডি সরকারি চাকরি",
+  "description": "বাংলাদেশের সকল সরকারি, ব্যাংক, ডিফেন্স, এনজিও, বিশ্ববিদ্যালয়, ফার্মাসিউটিক্যালস ও প্রাইভেট চাকরির নিয়োগ বিজ্ঞপ্তি, পরীক্ষার সময়সূচি, ফলাফল এবং ফ্রি জব টুলস।",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f7f8f9",
+  "theme_color": "#1e73be",
+  "lang": "bn",
+  "categories": ["news", "education", "utilities"],
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

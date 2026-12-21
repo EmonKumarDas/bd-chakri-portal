@@ -281,6 +281,27 @@ export async function onRequest(context) {
     return await handleRssXml(reqUrl);
   }
 
+  // Serve Next.js /_next/image directly from Cloudflare Edge Cache (avoids slow Vercel origin!)
+  if (reqUrl.pathname === "/_next/image") {
+    const imgUrl = reqUrl.searchParams.get("url");
+    if (imgUrl && (imgUrl.startsWith("https://") || imgUrl.startsWith("http://"))) {
+      try {
+        const imgRes = await fetch(imgUrl, {
+          headers: { "User-Agent": "Mozilla/5.0" },
+          cf: { cacheTtl: 86400, cacheEverything: true },
+          signal: AbortSignal.timeout(8000),
+        });
+        if (imgRes.ok) {
+          const h = new Headers(imgRes.headers);
+          h.set("Cache-Control", "public, max-age=86400, s-maxage=604800");
+          return new Response(imgRes.body, { status: 200, headers: h });
+        }
+      } catch {
+        // fall through to origin if needed
+      }
+    }
+  }
+
   // Pages Functions bypass Cloudflare's normal static cache. Without this
   // explicit cache every visitor waits for the Vercel proxy response, which
   // can take ~20 seconds on Bangladesh routes even when Vercel has a cache hit.
@@ -333,21 +354,50 @@ export async function onRequest(context) {
   const acceptLang = request.headers.get("accept-language");
   if (acceptLang) forwardHeaders.set("accept-language", acceptLang);
 
-  const init = {
-    method: request.method,
-    headers: forwardHeaders,
-    redirect: "manual",
-    signal: AbortSignal.timeout(12000),
-    ...(request.method === "GET" || request.method === "HEAD"
-      ? { cf: { cacheTtl: 180, cacheEverything: true } }
-      : {}),
+  const makeInit = (timeoutMs) => {
+    const reqInit = {
+      method: request.method,
+      headers: forwardHeaders,
+      redirect: "manual",
+      signal: AbortSignal.timeout(timeoutMs),
+      ...(request.method === "GET" || request.method === "HEAD"
+        ? {
+            cf: {
+              cacheTtl: reqUrl.pathname.startsWith("/_next/static/") ? 31536000 : 180,
+              cacheEverything: true,
+            },
+          }
+        : {}),
+    };
+    if (request.method !== "GET" && request.method !== "HEAD") {
+      reqInit.body = request.body;
+    }
+    return reqInit;
   };
 
-  if (request.method !== "GET" && request.method !== "HEAD") {
-    init.body = request.body;
+  let upstream;
+  let lastError;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      upstream = await fetch(targetUrl.toString(), makeInit(15000));
+      if (upstream.status < 500 || attempt === 1) break;
+    } catch (err) {
+      lastError = err;
+      if (attempt === 1) {
+        return new Response(
+          `<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta http-equiv="refresh" content="2"><title>লোড হচ্ছে — বিডি সরকারি চাকরি</title></head><body style="font-family:sans-serif;text-align:center;padding:3rem"><h2>পেজটি পুনরায় লোড হচ্ছে...</h2><p>অনুগ্রহ করে ২ সেকেন্ড অপেক্ষা করুন অথবা রিলোড দিন।</p></body></html>`,
+          {
+            status: 503,
+            headers: {
+              "Content-Type": "text/html; charset=utf-8",
+              "Retry-After": "2",
+              "X-Origin-Error": String(lastError || "timeout"),
+            },
+          }
+        );
+      }
+    }
   }
-
-  const upstream = await fetch(targetUrl.toString(), init);
 
   const respHeaders = new Headers(upstream.headers);
   const loc = respHeaders.get("location");
