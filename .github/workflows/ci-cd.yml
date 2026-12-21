@@ -44,7 +44,7 @@ jobs:
         run: npm audit --audit-level=high || true
 
   deploy-production:
-    name: Auto Deploy to Vercel Production
+    name: Build & Deploy to Cloudflare Workers
     needs: [verify-rust, verify-frontend]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-latest
@@ -53,17 +53,26 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Deploy frontend to Vercel
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+      - name: Build OpenNext Cloudflare bundle
         working-directory: frontend
         env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-        run: |
-          if [ -z "$VERCEL_TOKEN" ]; then
-            echo "VERCEL_TOKEN secret not set; skipping automatic deploy step."
-            exit 0
-          fi
-          npx --yes vercel@latest pull --yes --environment=production --token="$VERCEL_TOKEN"
-          npx --yes vercel@latest build --prod --token="$VERCEL_TOKEN"
-          npx --yes vercel@latest deploy --prebuilt --prod --token="$VERCEL_TOKEN"
+          NEXT_PUBLIC_SITE_URL: https://bdgovtchakri.com
+        run: npx opennextjs-cloudflare build
+      - name: Upload OpenNext artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: open-next-cloudflare
+          path: frontend/.open-next
+          retention-days: 3
+      - name: Deploy to Cloudflare Workers
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        working-directory: frontend
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: 2c93558a3ea37a78ef3181e07d2853dc
+        run: npx wrangler deploy

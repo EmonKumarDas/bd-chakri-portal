@@ -25,3 +25,5 @@ assets/youtube/sample-short/
 tmp_short/
 
 .wrangler/
+
+frontend/.open-next/
