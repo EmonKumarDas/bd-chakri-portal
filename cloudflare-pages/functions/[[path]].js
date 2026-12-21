@@ -312,34 +312,6 @@ export async function onRequest(context) {
   const edgeCache = caches.default;
   const cacheKey = new Request(reqUrl.toString(), { method: "GET" });
 
-  if (isCacheablePage) {
-    const cached = await edgeCache.match(cacheKey);
-    if (cached) {
-      const headers = new Headers(cached.headers);
-      headers.set("X-Edge-Cache", "HIT");
-      return new Response(cached.body, {
-        status: cached.status,
-        statusText: cached.statusText,
-        headers,
-      });
-    }
-  }
-
-  const cacheResponse = (response) => {
-    if (!isCacheablePage || !response.ok) return response;
-
-    const headers = new Headers(response.headers);
-    headers.set("Cache-Control", PAGE_CACHE_CONTROL);
-    headers.set("X-Edge-Cache", "MISS");
-    const cacheableResponse = new Response(response.body, {
-      status: response.status,
-      statusText: response.statusText,
-      headers,
-    });
-    context.waitUntil(edgeCache.put(cacheKey, cacheableResponse.clone()));
-    return cacheableResponse;
-  };
-
   const proxyHost = reqUrl.host;
   const targetUrl = new URL(reqUrl.pathname + reqUrl.search, ORIGIN_URL);
 
@@ -375,62 +347,122 @@ export async function onRequest(context) {
     return reqInit;
   };
 
-  let upstream;
-  let lastError;
-  for (let attempt = 0; attempt < 2; attempt++) {
-    try {
-      upstream = await fetch(targetUrl.toString(), makeInit(15000));
-      if (upstream.status < 500 || attempt === 1) break;
-    } catch (err) {
-      lastError = err;
-      if (attempt === 1) {
-        return new Response(
-          `<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta http-equiv="refresh" content="2"><title>লোড হচ্ছে — বিডি সরকারি চাকরি</title></head><body style="font-family:sans-serif;text-align:center;padding:3rem"><h2>পেজটি পুনরায় লোড হচ্ছে...</h2><p>অনুগ্রহ করে ২ সেকেন্ড অপেক্ষা করুন অথবা রিলোড দিন।</p></body></html>`,
-          {
-            status: 503,
-            headers: {
-              "Content-Type": "text/html; charset=utf-8",
-              "Retry-After": "2",
-              "X-Origin-Error": String(lastError || "timeout"),
-            },
-          }
-        );
+  async function fetchAndBuildResponse() {
+    let upstream;
+    let lastError;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        upstream = await fetch(targetUrl.toString(), makeInit(15000));
+        if (upstream.status < 500 || attempt === 1) break;
+      } catch (err) {
+        lastError = err;
+        if (attempt === 1) {
+          return new Response(
+            `<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta http-equiv="refresh" content="2"><title>লোড হচ্ছে — বিডি সরকারি চাকরি</title></head><body style="font-family:sans-serif;text-align:center;padding:3rem"><h2>পেজটি পুনরায় লোড হচ্ছে...</h2><p>অনুগ্রহ করে ২ সেকেন্ড অপেক্ষা করুন অথবা রিলোড দিন।</p></body></html>`,
+            {
+              status: 503,
+              headers: {
+                "Content-Type": "text/html; charset=utf-8",
+                "Retry-After": "2",
+                "X-Origin-Error": String(lastError || "timeout"),
+              },
+            }
+          );
+        }
       }
     }
-  }
 
-  const respHeaders = new Headers(upstream.headers);
-  const loc = respHeaders.get("location");
-  if (loc && loc.includes(ORIGIN_HOST)) {
-    respHeaders.set("location", loc.replaceAll(ORIGIN_HOST, proxyHost));
-  }
-
-  const ct = (respHeaders.get("content-type") || "").toLowerCase();
-  const isTextRewriteable =
-    ct.includes("text/html") ||
-    ct.includes("application/xml") ||
-    ct.includes("text/xml") ||
-    ct.includes("application/rss+xml") ||
-    ct.includes("text/plain") ||
-    ct.includes("application/manifest+json");
-
-  if (isTextRewriteable) {
-    let bodyText = await upstream.text();
-    if (bodyText.includes(ORIGIN_HOST)) {
-      bodyText = bodyText.replaceAll(ORIGIN_HOST, proxyHost);
+    const respHeaders = new Headers(upstream.headers);
+    const loc = respHeaders.get("location");
+    if (loc && loc.includes(ORIGIN_HOST)) {
+      respHeaders.set("location", loc.replaceAll(ORIGIN_HOST, proxyHost));
     }
-    respHeaders.delete("content-length");
-    respHeaders.delete("content-encoding");
-    return cacheResponse(new Response(bodyText, {
+
+    const ct = (respHeaders.get("content-type") || "").toLowerCase();
+    const isTextRewriteable =
+      ct.includes("text/html") ||
+      ct.includes("application/xml") ||
+      ct.includes("text/xml") ||
+      ct.includes("application/rss+xml") ||
+      ct.includes("text/plain") ||
+      ct.includes("application/manifest+json");
+
+    if (isTextRewriteable) {
+      let bodyText = await upstream.text();
+      if (bodyText.includes(ORIGIN_HOST)) {
+        bodyText = bodyText.replaceAll(ORIGIN_HOST, proxyHost);
+      }
+      respHeaders.delete("content-length");
+      respHeaders.delete("content-encoding");
+      return new Response(bodyText, {
+        status: upstream.status,
+        statusText: upstream.statusText,
+        headers: respHeaders,
+      });
+    }
+
+    return new Response(upstream.body, {
       status: upstream.status,
       statusText: upstream.statusText,
       headers: respHeaders,
-    }));
+    });
   }
 
-  return cacheResponse(new Response(upstream.body, {
-    status: upstream.status,
-    statusText: upstream.statusText,
-    headers: respHeaders,
-  }));
+  const storeInEdgeCache = async (response) => {
+    if (!isCacheablePage || !response.ok) return response;
+    const headers = new Headers(response.headers);
+    // Strip Vary so Cloudflare caches.default always hits regardless of client headers
+    headers.delete("vary");
+    headers.delete("set-cookie");
+    headers.set("Cache-Control", "public, max-age=60, s-maxage=86400");
+    headers.set("X-Cached-At", String(Date.now()));
+    headers.set("X-Edge-Cache", "MISS");
+    const cacheableResponse = new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers,
+    });
+    await edgeCache.put(cacheKey, cacheableResponse.clone());
+    return cacheableResponse;
+  };
+
+  if (isCacheablePage) {
+    const cached = await edgeCache.match(cacheKey);
+    if (cached) {
+      const cachedTs = Number(cached.headers.get("X-Cached-At") || "0");
+      const isStale = Date.now() - cachedTs > CACHE_TTL_MS;
+      if (isStale) {
+        context.waitUntil(
+          fetchAndBuildResponse()
+            .then((fresh) => storeInEdgeCache(fresh))
+            .catch(() => {})
+        );
+      }
+      const headers = new Headers(cached.headers);
+      headers.set("X-Edge-Cache", isStale ? "STALE" : "HIT");
+      return new Response(cached.body, {
+        status: cached.status,
+        statusText: cached.statusText,
+        headers,
+      });
+    }
+  }
+
+  const freshResponse = await fetchAndBuildResponse();
+  if (isCacheablePage && freshResponse.ok) {
+    const headers = new Headers(freshResponse.headers);
+    headers.delete("vary");
+    headers.delete("set-cookie");
+    headers.set("Cache-Control", "public, max-age=60, s-maxage=86400");
+    headers.set("X-Cached-At", String(Date.now()));
+    headers.set("X-Edge-Cache", "MISS");
+    const toReturn = new Response(freshResponse.body, {
+      status: freshResponse.status,
+      statusText: freshResponse.statusText,
+      headers,
+    });
+    context.waitUntil(edgeCache.put(cacheKey, toReturn.clone()));
+    return toReturn;
+  }
+  return freshResponse;
 }
