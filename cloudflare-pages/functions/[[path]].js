@@ -370,7 +370,7 @@ export async function onRequest(context) {
   const isCacheablePage = request.method === "GET";
   const edgeCache = caches.default;
   const cacheUrl = new URL(reqUrl.toString());
-  cacheUrl.searchParams.set("__cfv", "2");
+  cacheUrl.searchParams.set("__cfv", "4");
   if (cacheUrl.searchParams.has("_rsc")) {
     cacheUrl.searchParams.delete("_rsc");
     cacheUrl.searchParams.set("__rsc", "1");
@@ -452,6 +452,17 @@ export async function onRequest(context) {
       let bodyText = await upstream.text();
       if (bodyText.includes(ORIGIN_HOST)) {
         bodyText = bodyText.replaceAll(ORIGIN_HOST, proxyHost);
+      }
+      if (ct.includes("text/html") && /bdgovtjob\.net/i.test(bodyText)) {
+        // Never allow any <a> link on bdgovtchakri.com to redirect visitors to bdgovtjob.net
+        bodyText = bodyText.replace(
+          /<a\b([^>]*?)href=(["'])https?:\/\/(?:www\.)?bdgovtjob\.net[^"']*\2([^>]*)>/gi,
+          '<a$1href="#circular-content"$3>'
+        );
+        bodyText = bodyText.replace(
+          /(<a\b[^>]*?href="#circular-content"[^>]*?)\s+target="_blank"/gi,
+          "$1"
+        );
       }
       respHeaders.delete("content-length");
       respHeaders.delete("content-encoding");

@@ -53,17 +53,29 @@ export function JobDetailActions({ job }: { job: JobSummary }) {
     }
   };
 
+  const hasSafeExternalSource =
+    Boolean(job.source_url) && !/bdgovtjob\.net/i.test(job.source_url);
+
   return (
     <div className="space-y-2.5">
-      <a
-        href={job.source_url}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#1e73be] px-4 py-3 text-sm font-bold text-white transition-colors hover:bg-[#155a96]"
-      >
-        মূল বিজ্ঞপ্তি দেখুন
-        <ExternalLink className="h-4 w-4" />
-      </a>
+      {hasSafeExternalSource ? (
+        <a
+          href={job.source_url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#1e73be] px-4 py-3 text-sm font-bold text-white transition-colors hover:bg-[#155a96]"
+        >
+          মূল বিজ্ঞপ্তি দেখুন
+          <ExternalLink className="h-4 w-4" />
+        </a>
+      ) : (
+        <a
+          href="#circular-content"
+          className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#1e73be] px-4 py-3 text-sm font-bold text-white transition-colors hover:bg-[#155a96]"
+        >
+          সম্পূর্ণ বিজ্ঞপ্তি পড়ুন ↓
+        </a>
+      )}
 
       <div className="grid grid-cols-3 gap-2">
         <button

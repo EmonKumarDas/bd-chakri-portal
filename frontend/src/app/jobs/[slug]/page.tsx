@@ -271,8 +271,14 @@ export default async function JobDetailPage({
 
               {/* Circular Content */}
               <div
+                id="circular-content"
                 className="circular-prose mt-6"
-                dangerouslySetInnerHTML={{ __html: job.content_html }}
+                dangerouslySetInnerHTML={{
+                  __html: job.content_html.replace(
+                    /<a\b([^>]*?)href=(["'])https?:\/\/(?:www\.)?bdgovtjob\.net[^"']*\2([^>]*)>([\s\S]*?)<\/a>/gi,
+                    "<span>$4</span>"
+                  ),
+                }}
               />
             </div>
           </article>
