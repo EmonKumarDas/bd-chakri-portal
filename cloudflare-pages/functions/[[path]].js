@@ -167,16 +167,25 @@ export async function onRequest(context) {
   const proxyHost = reqUrl.host;
   const targetUrl = new URL(reqUrl.pathname + reqUrl.search, ORIGIN_URL);
 
-  const forwardHeaders = new Headers(request.headers);
+  const forwardHeaders = new Headers();
   forwardHeaders.set("Host", ORIGIN_HOST);
   forwardHeaders.set("X-Forwarded-Host", proxyHost);
   forwardHeaders.set("X-Forwarded-Proto", "https");
-  forwardHeaders.delete("cf-connecting-ip");
+  const ua = request.headers.get("user-agent");
+  if (ua) forwardHeaders.set("user-agent", ua);
+  const accept = request.headers.get("accept");
+  if (accept) forwardHeaders.set("accept", accept);
+  const acceptLang = request.headers.get("accept-language");
+  if (acceptLang) forwardHeaders.set("accept-language", acceptLang);
 
   const init = {
     method: request.method,
     headers: forwardHeaders,
     redirect: "manual",
+    signal: AbortSignal.timeout(12000),
+    ...(request.method === "GET" || request.method === "HEAD"
+      ? { cf: { cacheTtl: 180, cacheEverything: true } }
+      : {}),
   };
 
   if (request.method !== "GET" && request.method !== "HEAD") {
