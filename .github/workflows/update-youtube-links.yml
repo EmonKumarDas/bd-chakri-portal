@@ -1,0 +1,38 @@
+name: Update Old YouTube Video Links
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry run only (list matching videos without editing)"
+        required: false
+        type: boolean
+        default: true
+
+jobs:
+  update-links:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Google API client
+        run: pip install --quiet google-api-python-client google-auth google-auth-oauthlib
+
+      - name: Ensure main domain link in all video descriptions & comments
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+        run: |
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            python3 scripts/youtube/update-video-links.py --dry-run
+          else
+            python3 scripts/youtube/update-video-links.py
+          fi

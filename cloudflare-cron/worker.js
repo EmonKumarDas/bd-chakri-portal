@@ -35,7 +35,7 @@ export default {
     const cron = event.cron;
     console.log(`Cron triggered: ${cron} at ${new Date().toISOString()}`);
 
-    if (cron === "0 3,7,12,15 * * *") {
+    if (cron === "0 2,5,8,11,14,16 * * *") {
       ctx.waitUntil(dispatchWorkflow(env, "auto-youtube-shorts.yml"));
     } else if (cron === "30 3,8,14 * * *") {
       ctx.waitUntil(dispatchWorkflow(env, "auto-blog.yml"));

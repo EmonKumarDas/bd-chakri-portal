@@ -1,4 +1,4 @@
-name: Automated Bangla Job Shorts (YouTube 4x Daily)
+name: Automated Bangla Job Shorts (YouTube 6x Daily)
 
 on:
   # Triggered reliably on exact schedule by Cloudflare Cron Scheduler (bd-chakri-scheduler)
@@ -51,6 +51,7 @@ jobs:
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
           YOUTUBE_PRIVACY: "public"
+          SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL || 'https://bdgovtchakri.com' }}
         run: python3 scripts/youtube/upload-youtube.py tmp_short/metadata.json
 
       - name: Save rendered Short MP4 as downloadable artifact (also ready for Facebook Reels)

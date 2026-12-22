@@ -97,7 +97,7 @@ h1 span { color:#facc15; }
     <div class="badge">● প্রতিদিন লাইভ নিয়োগ বিজ্ঞপ্তি ২০২৬</div>
     <h1>বিডি <span>সরকারি চাকরি</span></h1>
     <div class="sub">সরকারি, ব্যাংক, পুলিশ, ডিফেন্স, এনজিও ও প্রাইভেট চাকরির দ্রুত আপডেট</div>
-    <div class="url">🌐 bd-chakri-portal.vercel.app · সাবস্ক্রাইব করুন 🔔</div>
+    <div class="url">🌐 bdgovtchakri.com · সাবস্ক্রাইব করুন 🔔</div>
   </div>
 </div>
 </body></html>`;

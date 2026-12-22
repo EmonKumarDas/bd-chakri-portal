@@ -13,7 +13,10 @@ from google.auth.transport.requests import Request
 from googleapiclient.discovery import build
 from googleapiclient.http import MediaFileUpload
 
-SCOPES = ["https://www.googleapis.com/auth/youtube.upload"]
+SCOPES = [
+    "https://www.googleapis.com/auth/youtube.upload",
+    "https://www.googleapis.com/auth/youtube",
+]
 
 
 def mark_posted_in_firestore(slug: str, video_id: str):
@@ -69,10 +72,22 @@ def main():
 
     youtube = build("youtube", "v3", credentials=creds)
 
+    site_url = os.environ.get("SITE_URL", "https://bdgovtchakri.com").rstrip("/")
+    site_host = site_url.replace("https://", "").replace("http://", "")
+    description = meta.get("yt_description", "")
+    if site_host not in description:
+        apply_url = meta.get("apply_url") or site_url
+        link_block = (
+            f"\n\n✅ সরাসরি আবেদন ও বিস্তারিত সার্কুলার: {apply_url}"
+            f"\n📏 ফ্রি ৩০০×৩০০ ছবি রিসাইজার: {site_url}/photo-resizer"
+            f"\n🧮 ফ্রি বয়স ক্যালকুলেটর: {site_url}/age-calculator"
+        )
+        description = f"{description.rstrip()}{link_block}"
+
     body = {
         "snippet": {
             "title": meta["yt_title"][:100],
-            "description": meta["yt_description"][:4900],
+            "description": description[:4900],
             "tags": meta.get("yt_tags", [])[:18],
             "categoryId": "27",  # Education
             "defaultLanguage": "bn",
@@ -99,6 +114,14 @@ def main():
 
     # Auto-post engaging first comment with direct apply link (Shorts viewers check comments!)
     comment_text = meta.get("pinned_comment", "").strip()
+    if not comment_text or site_host not in comment_text:
+        apply_url = meta.get("apply_url") or site_url
+        comment_text = (
+            f"✅ সরাসরি অনলাইন আবেদন ও বিস্তারিত সার্কুলার:\n👉 {apply_url}\n\n"
+            f"📏 ফ্রি ৩০০×৩০০ ছবি রিসাইজার: {site_url}/photo-resizer\n"
+            f"🧮 ফ্রি বয়স ক্যালকুলেটর: {site_url}/age-calculator\n\n"
+            "💬 আপনি কোন জেলা থেকে ও কোন পদে আবেদন করছেন? কমেন্টে লিখুন!"
+        )
     if video_id and comment_text:
         try:
             youtube.commentThreads().insert(
@@ -116,7 +139,7 @@ def main():
             ).execute()
             print(f"💬 Posted first comment with apply link on {video_id}")
         except Exception as exc:
-            print(f"⚠️ Comment post skipped (non-fatal): {exc}")
+            print(f"⚠️ Comment post failed (check YOUTUBE_REFRESH_TOKEN has 'youtube' scope): {exc}")
 
 
 if __name__ == "__main__":
