@@ -31,7 +31,7 @@ def main():
     flow = InstalledAppFlow.from_client_secrets_file(secret_path, SCOPES)
     creds = flow.run_local_server(
         port=8765,
-        prompt="consent",
+        prompt="select_account consent",
         access_type="offline",
         open_browser=open_browser,
     )
