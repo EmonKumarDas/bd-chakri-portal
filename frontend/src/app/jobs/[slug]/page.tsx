@@ -2,19 +2,31 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
+  ArrowDown,
   ArrowLeft,
+  Bell,
   Calendar,
   Clock,
+  ExternalLink,
   Flame,
   Globe,
   GraduationCap,
   Images,
+  Info,
+  Sparkles,
   Users,
+  Wrench,
 } from "lucide-react";
 import { fetchJobDetail, formatBengaliDate, toBnDigits } from "../../../lib/api";
 import {
+  extractDirectApplyUrl,
+  rewriteToOwnImageProxy,
+  sanitizeCircularHtml,
+} from "../../../lib/sanitizeCircularHtml";
+import {
   absoluteUrl,
   buildBreadcrumbJsonLd,
+  buildJobFaqJsonLd,
   buildJobPostingJsonLd,
 } from "../../../lib/seo";
 import { Navbar } from "../../../components/Navbar";
@@ -39,6 +51,10 @@ export async function generateMetadata({
     job.summary ||
     `${job.title} — শিক্ষাগত যোগ্যতা, পদসংখ্যা, আবেদন পদ্ধতি ও শেষ তারিখ দেখুন।`;
 
+  const proxiedImage = job.image_url
+    ? absoluteUrl(rewriteToOwnImageProxy(job.image_url))
+    : undefined;
+
   return {
     title: job.title,
     description,
@@ -51,13 +67,13 @@ export async function generateMetadata({
       description,
       publishedTime: job.published_at,
       modifiedTime: job.updated_at,
-      ...(job.image_url ? { images: [{ url: job.image_url, alt: job.title }] } : {}),
+      ...(proxiedImage ? { images: [{ url: proxiedImage, alt: job.title }] } : {}),
     },
     twitter: {
       card: "summary_large_image",
       title: job.title,
       description,
-      ...(job.image_url ? { images: [job.image_url] } : {}),
+      ...(proxiedImage ? { images: [proxiedImage] } : {}),
     },
   };
 }
@@ -75,7 +91,20 @@ export default async function JobDetailPage({
   }
 
   const job = response.data;
+  const canonicalUrl = absoluteUrl(`/jobs/${job.slug}`);
+  const directApplyUrl = extractDirectApplyUrl(job);
+  const directApplyHost = directApplyUrl
+    ? (() => {
+        try {
+          return new URL(directApplyUrl).hostname.replace(/^www\./i, "");
+        } catch {
+          return null;
+        }
+      })()
+    : null;
+  const cleanedHtml = sanitizeCircularHtml(job.content_html, canonicalUrl);
   const jobPostingLd = buildJobPostingJsonLd(job);
+  const faqLd = buildJobFaqJsonLd(job, Boolean(directApplyUrl));
   const breadcrumbLd = buildBreadcrumbJsonLd([
     { name: "হোম", path: "/" },
     { name: job.primary_type_label_bn, path: `/category/${job.primary_type}` },
@@ -93,6 +122,10 @@ export default async function JobDetailPage({
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd) }}
       />
 
       <main className="mx-auto max-w-[1220px] px-4 pt-6 sm:px-6">
@@ -145,6 +178,52 @@ export default async function JobDetailPage({
               <h1 className="text-2xl font-bold leading-snug text-[#0f172a] sm:text-3xl">
                 {job.title}
               </h1>
+
+              {/* Direct Apply Button / Notice directly under the heading */}
+              <div className="mt-4">
+                {directApplyUrl ? (
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-gradient-to-r from-emerald-50 to-teal-50/70 p-3.5 sm:px-4">
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold uppercase tracking-wide text-emerald-700">
+                        অনলাইনে সরাসরি আবেদন চালু আছে
+                      </div>
+                      {directApplyHost && (
+                        <div className="mt-0.5 truncate text-xs font-medium text-emerald-900/80">
+                          অফিসিয়াল পোর্টাল: {directApplyHost}
+                        </div>
+                      )}
+                    </div>
+                    <a
+                      href={directApplyUrl}
+                      target="_blank"
+                      rel="nofollow noopener noreferrer"
+                      className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition-all hover:-translate-y-0.5 hover:bg-emerald-700 hover:shadow-md"
+                    >
+                      সরাসরি আবেদন করুন
+                      <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                    </a>
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50/80 p-3.5 sm:px-4">
+                    <div className="flex items-start gap-2.5">
+                      <Info
+                        className="mt-0.5 h-4 w-4 shrink-0 text-amber-700"
+                        aria-hidden="true"
+                      />
+                      <p className="text-sm font-semibold leading-snug text-amber-950">
+                        সরাসরি অনলাইনে আবেদন করার লিংক নেই — আবেদন কীভাবে করবেন তা নিচে বিস্তারিত পড়ে দেখুন।
+                      </p>
+                    </div>
+                    <a
+                      href="#circular-content"
+                      className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-amber-300 bg-white px-3.5 py-2 text-xs font-bold text-amber-900 transition-colors hover:bg-amber-100"
+                    >
+                      বিস্তারিত দেখুন
+                      <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
+                    </a>
+                  </div>
+                )}
+              </div>
 
               {/* Quick Summary Box */}
               <div className="mt-4 grid grid-cols-1 gap-3 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] p-4 sm:grid-cols-3">
@@ -274,12 +353,97 @@ export default async function JobDetailPage({
                 id="circular-content"
                 className="circular-prose mt-6"
                 dangerouslySetInnerHTML={{
-                  __html: job.content_html.replace(
-                    /<a\b([^>]*?)href=(["'])https?:\/\/(?:www\.)?bdgovtjob\.net[^"']*\2([^>]*)>([\s\S]*?)<\/a>/gi,
-                    "<span>$4</span>"
-                  ),
+                  __html: cleanedHtml,
                 }}
               />
+
+              {/* Professional Updates & Tools Hub (replaces unstyled competitor social links) */}
+              <section className="mt-8 rounded-2xl border border-[#bfdbfe] bg-gradient-to-br from-[#eff6ff] via-white to-[#f0fdf4] p-5 sm:p-6">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#1e73be]/10 px-3 py-1 text-xs font-bold text-[#155a96]">
+                      <Bell className="h-3.5 w-3.5" aria-hidden="true" />
+                      নিয়মিত চাকরির আপডেট পান
+                    </span>
+                    <h2 className="mt-2 text-lg font-bold text-[#0f172a]">
+                      সবার আগে চাকরির খবর, পরীক্ষার সময়সূচি ও ফ্রি জব টুলস
+                    </h2>
+                    <p className="mt-1 text-xs text-[#475569]">
+                      বিডি সরকারি চাকরি (bdgovtchakri.com)-এ প্রতিদিনের সর্বশেষ নিয়োগ বিজ্ঞপ্তি ও আবেদনের প্রস্তুতিমূলক সেবা এক জায়গায়।
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <Link
+                    href="/notice-board"
+                    className="group flex items-center gap-3.5 rounded-xl border border-[#cbd5e1] bg-white p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:border-[#1e73be] hover:bg-[#f0f7ff] hover:shadow-md"
+                  >
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-[#1e73be] transition-colors group-hover:bg-[#1e73be] group-hover:text-white">
+                      <Bell className="h-5 w-5" aria-hidden="true" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-sm font-bold text-[#0f172a] group-hover:text-[#155a96]">
+                        নোটিশ বোর্ড
+                      </div>
+                      <div className="text-xs text-[#64748b]">
+                        পরীক্ষার সময়সূচি ও ফলাফল
+                      </div>
+                    </div>
+                  </Link>
+
+                  <Link
+                    href="/eligible-jobs"
+                    className="group flex items-center gap-3.5 rounded-xl border border-[#cbd5e1] bg-white p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:border-emerald-500 hover:bg-[#ecfdf5] hover:shadow-md"
+                  >
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700 transition-colors group-hover:bg-emerald-600 group-hover:text-white">
+                      <Sparkles className="h-5 w-5" aria-hidden="true" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-sm font-bold text-[#0f172a] group-hover:text-emerald-800">
+                        আমার যোগ্য চাকরি
+                      </div>
+                      <div className="text-xs text-[#64748b]">
+                        শিক্ষাগত যোগ্যতা দিয়ে খুঁজুন
+                      </div>
+                    </div>
+                  </Link>
+
+                  <Link
+                    href="/photo-resizer"
+                    className="group flex items-center gap-3.5 rounded-xl border border-[#cbd5e1] bg-white p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:border-indigo-500 hover:bg-[#eef2ff] hover:shadow-md"
+                  >
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700 transition-colors group-hover:bg-indigo-600 group-hover:text-white">
+                      <Wrench className="h-5 w-5" aria-hidden="true" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-sm font-bold text-[#0f172a] group-hover:text-indigo-800">
+                        BG রিমুভ ও ছবি রিসাইজ
+                      </div>
+                      <div className="text-xs text-[#64748b]">
+                        টেলিটক ৩০০×৩০০ ও BG চেঞ্জ
+                      </div>
+                    </div>
+                  </Link>
+
+                  <Link
+                    href="/blog"
+                    className="group flex items-center gap-3.5 rounded-xl border border-[#cbd5e1] bg-white p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:border-amber-500 hover:bg-[#fffbeb] hover:shadow-md"
+                  >
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700 transition-colors group-hover:bg-amber-500 group-hover:text-white">
+                      <GraduationCap className="h-5 w-5" aria-hidden="true" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-sm font-bold text-[#0f172a] group-hover:text-amber-800">
+                        প্রস্তুতি ব্লগ
+                      </div>
+                      <div className="text-xs text-[#64748b]">
+                        দৈনিক ক্যারিয়ার ও পরীক্ষার গাইড
+                      </div>
+                    </div>
+                  </Link>
+                </div>
+              </section>
             </div>
           </article>
 
@@ -302,23 +466,26 @@ export default async function JobDetailPage({
                     বিজ্ঞপ্তির ছবি ({toBnDigits(job.images.length)})
                   </h2>
                   <div className="grid grid-cols-2 gap-2.5">
-                    {job.images.slice(0, 6).map((imgUrl, idx) => (
-                      <a
-                        key={imgUrl}
-                        href={imgUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="group aspect-[4/3] overflow-hidden rounded-xl border border-[#e2e8f0] bg-[#f8fafc]"
-                      >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={imgUrl}
-                          alt={`বিজ্ঞপ্তির ছবি ${idx + 1}`}
-                          loading="lazy"
-                          className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
-                        />
-                      </a>
-                    ))}
+                    {job.images.slice(0, 6).map((imgUrl, idx) => {
+                      const ownImgUrl = rewriteToOwnImageProxy(imgUrl);
+                      return (
+                        <a
+                          key={imgUrl}
+                          href={ownImgUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="group aspect-[4/3] overflow-hidden rounded-xl border border-[#e2e8f0] bg-[#f8fafc]"
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={ownImgUrl}
+                            alt={`বিজ্ঞপ্তির ছবি ${idx + 1}`}
+                            loading="lazy"
+                            className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
+                          />
+                        </a>
+                      );
+                    })}
                   </div>
                 </div>
               )}

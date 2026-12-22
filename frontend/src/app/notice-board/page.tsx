@@ -1,17 +1,49 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Bell, Calendar, FileCheck } from "lucide-react";
 import { fetchJobs, formatBengaliDate, toBnDigits } from "../../lib/api";
+import { absoluteUrl, buildBreadcrumbJsonLd } from "../../lib/seo";
 import { Navbar } from "../../components/Navbar";
 import { Footer } from "../../components/Footer";
 
 export const revalidate = 300;
 
+export const metadata: Metadata = {
+  title: "নোটিশ বোর্ড, পরীক্ষার সময়সূচী ও ফলাফল ২০২৬",
+  description:
+    "সকল সরকারি ও ব্যাংক চাকরির পরীক্ষার তারিখ, প্রবেশপত্র ডাউনলোড, লিখিত ও মৌখিক পরীক্ষার ফলাফল এবং নিয়োগপত্র সংক্রান্ত সর্বশেষ নোটিশ।",
+  keywords: [
+    "পরীক্ষার সময়সূচী ২০২৬",
+    "চাকরির ফলাফল ২০২৬",
+    "প্রবেশপত্র ডাউনলোড",
+    "bd govt notice 2026",
+    "admit card download bd",
+  ],
+  alternates: { canonical: absoluteUrl("/notice-board") },
+  openGraph: {
+    title: "নোটিশ বোর্ড, পরীক্ষার সময়সূচী ও ফলাফল ২০২৬",
+    description:
+      "সকল সরকারি ও ব্যাংক চাকরির পরীক্ষার তারিখ, প্রবেশপত্র ডাউনলোড ও ফলাফল নোটিশ।",
+    url: absoluteUrl("/notice-board"),
+    type: "website",
+    locale: "bn_BD",
+  },
+};
+
 export default async function NoticeBoardPage() {
   const res = await fetchJobs({ type: "exam-notice", limit: 30, page: 1 });
+  const breadcrumbLd = buildBreadcrumbJsonLd([
+    { name: "হোম", path: "/" },
+    { name: "নোটিশ বোর্ড", path: "/notice-board" },
+  ]);
 
   return (
     <div className="min-h-screen bg-[#f7f8f9]">
       <Navbar />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd) }}
+      />
 
       <main className="mx-auto max-w-[1000px] px-4 pt-6 sm:px-6">
         <div className="mb-6 rounded-2xl border border-[#e2e8f0] bg-white p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">

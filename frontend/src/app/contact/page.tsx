@@ -27,8 +27,13 @@ export default function ContactPage() {
             <div className="rounded-xl border border-[#e2e8f0] bg-[#f8fafc] p-4">
               <Mail className="h-5 w-5 text-[#155a96]" aria-hidden="true" />
               <h2 className="mt-2 text-sm font-bold text-[#0f172a]">ইমেইল</h2>
-              <p className="mt-1 text-sm text-[#334155]">
-                emondas457@gmail.com
+              <p className="mt-1 text-sm">
+                <a
+                  href="mailto:braveprogr585@gmail.com"
+                  className="font-semibold text-[#155a96] hover:underline"
+                >
+                  braveprogr585@gmail.com
+                </a>
               </p>
             </div>
 

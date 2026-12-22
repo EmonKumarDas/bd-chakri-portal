@@ -90,12 +90,26 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
 
   try {
-    const [typesRes, jobsPage1, jobsPage2, blogs] = await Promise.all([
+    const [typesRes, jobsFirstPage, blogs] = await Promise.all([
       fetchJobTypes(),
       fetchJobs({ page: 1, limit: 100 }),
-      fetchJobs({ page: 2, limit: 100 }),
       isFirestoreConfigured() ? fetchBlogsFromFirestore() : Promise.resolve([]),
     ]);
+
+    const extraPages = Math.min(20, Math.max(0, jobsFirstPage.meta.total_pages - 1));
+    const remainingJobPages =
+      extraPages > 0
+        ? await Promise.all(
+            Array.from({ length: extraPages }, (_, idx) =>
+              fetchJobs({ page: idx + 2, limit: 100 })
+            )
+          )
+        : [];
+
+    const allJobs = [
+      ...jobsFirstPage.data,
+      ...remainingJobPages.flatMap((p) => p.data),
+    ];
 
     const categoryRoutes: MetadataRoute.Sitemap = typesRes.data.map((t) => ({
       url: absoluteUrl(`/category/${t.id}`),
@@ -114,7 +128,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       };
     });
 
-    const allJobs = [...jobsPage1.data, ...jobsPage2.data];
     const seen = new Set<string>();
     const jobRoutes: MetadataRoute.Sitemap = [];
 

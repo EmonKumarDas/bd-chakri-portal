@@ -138,7 +138,7 @@ export function Footer() {
       </div>
 
       <div className="border-t border-[#e2e8f0] bg-[#f8fafc] py-4 text-center text-xs text-[#475569]">
-        © ২০২৬ সরকারি চাকরি পোর্টাল — সকল অধিকার সংরক্ষিত।
+        © ২০২৬ বিডি সরকারি চাকরি (bdgovtchakri.com) — সকল অধিকার সংরক্ষিত।
       </div>
     </footer>
   );
