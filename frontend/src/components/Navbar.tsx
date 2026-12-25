@@ -51,7 +51,7 @@ export function Navbar({ savedCountOverride }: { savedCountOverride?: number }) 
 
   const navItems = [
     { href: "/", label: "হোম", icon: Home },
-    { href: "/?hot=true", label: "হট জবস", icon: Flame },
+    { href: "/#hot-jobs", label: "হট জবস", icon: Flame },
     { href: "/notice-board", label: "নোটিশ বোর্ড", icon: Bell },
     { href: "/eligible-jobs", label: "আমার যোগ্য চাকরি", icon: CheckCircle2 },
     { href: "/blog", label: "ব্লগ", icon: BookOpen },
@@ -101,8 +101,8 @@ export function Navbar({ savedCountOverride }: { savedCountOverride?: number }) 
             const isActive =
               item.href === "/"
                 ? pathname === "/"
-                : pathname.startsWith(item.href.split("?")[0]) &&
-                  item.href !== "/";
+                : !item.href.startsWith("/#") &&
+                  pathname.startsWith(item.href.split("?")[0]);
             return (
               <Link
                 key={item.href}

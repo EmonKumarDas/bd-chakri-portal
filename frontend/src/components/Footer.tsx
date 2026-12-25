@@ -66,12 +66,12 @@ export function Footer() {
               </Link>
             </li>
             <li>
-              <Link href="/tools?tab=gpa" className="hover:text-[#155a96]">
+              <Link href="/gpa-calculator" className="hover:text-[#155a96]">
                 GPA ও CGPA ক্যালকুলেটর
               </Link>
             </li>
             <li>
-              <Link href="/tools?tab=taka" className="hover:text-[#155a96]">
+              <Link href="/taka-in-words" className="hover:text-[#155a96]">
                 টাকা কথায় লেখা
               </Link>
             </li>

@@ -29,23 +29,33 @@ export async function generateMetadata({
   const typeInfo = typesRes.data.find((t) => t.id === type);
   const seo = getCategorySeo(type, typeInfo);
   const canonical = absoluteUrl(`/category/${type}`);
+  const activeCount = typeInfo?.active_count || 0;
+  const countPrefix =
+    activeCount > 0 ? `${toBnDigits(activeCount)}টি চলমান ` : "";
+  const fullTitle = activeCount > 0
+    ? `${seo.title} — ${toBnDigits(activeCount)}টি চলমান সার্কুলার`
+    : seo.title;
+  const rawDesc = `${countPrefix}${typeInfo?.label_bn ?? "চাকরি"} নিয়োগ বিজ্ঞপ্তি ২০২৬। ${seo.description} শিক্ষাগত যোগ্যতা, শেষ তারিখ, অনলাইন আবেদন ও মূল PDF ডাউনলোড করুন।`.replace(/\s+/g, " ").trim();
+  const fullDesc = rawDesc.length <= 165
+    ? rawDesc
+    : `${rawDesc.slice(0, 164).slice(0, Math.max(100, rawDesc.slice(0, 164).lastIndexOf(" "))).trim()}…`;
 
   return {
-    title: seo.title,
-    description: seo.description,
+    title: { absolute: fullTitle },
+    description: fullDesc,
     keywords: seo.keywords,
     alternates: { canonical },
     openGraph: {
-      title: seo.title,
-      description: seo.description,
+      title: fullTitle,
+      description: fullDesc,
       url: canonical,
       type: "website",
       locale: "bn_BD",
     },
     twitter: {
       card: "summary_large_image",
-      title: seo.title,
-      description: seo.description,
+      title: fullTitle,
+      description: fullDesc,
     },
   };
 }

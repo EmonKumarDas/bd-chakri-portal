@@ -29,12 +29,18 @@ function isAllowedImageUrl(raw: string): URL | null {
 export async function GET(req: NextRequest) {
   const rawUrl = req.nextUrl.searchParams.get("u");
   if (!rawUrl) {
-    return new NextResponse("Missing image URL", { status: 400 });
+    return new NextResponse("Missing image URL", {
+      status: 400,
+      headers: { "X-Robots-Tag": "noindex" },
+    });
   }
 
   const target = isAllowedImageUrl(rawUrl);
   if (!target) {
-    return new NextResponse("Disallowed image host", { status: 403 });
+    return new NextResponse("Disallowed image host", {
+      status: 403,
+      headers: { "X-Robots-Tag": "noindex" },
+    });
   }
 
   try {
@@ -47,12 +53,18 @@ export async function GET(req: NextRequest) {
     });
 
     if (!upstream.ok) {
-      return new NextResponse("Upstream image error", { status: upstream.status });
+      return new NextResponse("Upstream image error", {
+        status: upstream.status,
+        headers: { "X-Robots-Tag": "noindex" },
+      });
     }
 
     const contentType = upstream.headers.get("content-type") || "image/jpeg";
     if (!contentType.startsWith("image/")) {
-      return new NextResponse("Not an image", { status: 415 });
+      return new NextResponse("Not an image", {
+        status: 415,
+        headers: { "X-Robots-Tag": "noindex" },
+      });
     }
 
     const bytes = await upstream.arrayBuffer();
@@ -62,9 +74,13 @@ export async function GET(req: NextRequest) {
         "Content-Type": contentType,
         "Cache-Control": "public, max-age=86400, s-maxage=604800, immutable",
         "X-Content-Type-Options": "nosniff",
+        "X-Robots-Tag": "noindex",
       },
     });
   } catch {
-    return new NextResponse("Failed to load image", { status: 502 });
+    return new NextResponse("Failed to load image", {
+      status: 502,
+      headers: { "X-Robots-Tag": "noindex" },
+    });
   }
 }

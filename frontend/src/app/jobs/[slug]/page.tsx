@@ -28,6 +28,8 @@ import {
   buildBreadcrumbJsonLd,
   buildJobFaqJsonLd,
   buildJobPostingJsonLd,
+  buildJobSeoMeta,
+  buildNoticeArticleJsonLd,
 } from "../../../lib/seo";
 import { Navbar } from "../../../components/Navbar";
 import { Footer } from "../../../components/Footer";
@@ -47,32 +49,40 @@ export async function generateMetadata({
   }
   const job = response.data;
   const canonical = absoluteUrl(`/jobs/${job.slug}`);
-  const description =
-    job.summary ||
-    `${job.title} — শিক্ষাগত যোগ্যতা, পদসংখ্যা, আবেদন পদ্ধতি ও শেষ তারিখ দেখুন।`;
+  const directApplyUrl = extractDirectApplyUrl(job);
+  const directApplyHost = directApplyUrl
+    ? (() => {
+        try {
+          return new URL(directApplyUrl).hostname.replace(/^www\./i, "");
+        } catch {
+          return null;
+        }
+      })()
+    : null;
+  const seoMeta = buildJobSeoMeta(job, directApplyHost);
 
   const proxiedImage = job.image_url
     ? absoluteUrl(rewriteToOwnImageProxy(job.image_url))
     : undefined;
 
   return {
-    title: job.title,
-    description,
+    title: { absolute: seoMeta.title },
+    description: seoMeta.description,
     alternates: { canonical },
     openGraph: {
       type: "article",
       locale: "bn_BD",
       url: canonical,
-      title: job.title,
-      description,
+      title: seoMeta.title,
+      description: seoMeta.description,
       publishedTime: job.published_at,
       modifiedTime: job.updated_at,
       ...(proxiedImage ? { images: [{ url: proxiedImage, alt: job.title }] } : {}),
     },
     twitter: {
       card: "summary_large_image",
-      title: job.title,
-      description,
+      title: seoMeta.title,
+      description: seoMeta.description,
       ...(proxiedImage ? { images: [proxiedImage] } : {}),
     },
   };
@@ -103,7 +113,12 @@ export default async function JobDetailPage({
       })()
     : null;
   const cleanedHtml = sanitizeCircularHtml(job.content_html, canonicalUrl);
-  const jobPostingLd = buildJobPostingJsonLd(job);
+  const seoMeta = buildJobSeoMeta(job, directApplyHost);
+  const isExpiredLongAgo = job.days_left !== null && job.days_left < -7;
+  const primaryLd =
+    seoMeta.isNotice || isExpiredLongAgo
+      ? buildNoticeArticleJsonLd(job)
+      : buildJobPostingJsonLd(job);
   const faqLd = buildJobFaqJsonLd(job, Boolean(directApplyUrl));
   const breadcrumbLd = buildBreadcrumbJsonLd([
     { name: "হোম", path: "/" },
@@ -117,7 +132,7 @@ export default async function JobDetailPage({
 
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jobPostingLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(primaryLd) }}
       />
       <script
         type="application/ld+json"
@@ -276,6 +291,80 @@ export default async function JobDetailPage({
                 </span>
                 <span>সর্বশেষ আপডেট: {formatBengaliDate(job.updated_at)}</span>
               </div>
+
+              {/* Semantic 2-column summary table for Google organic table snippets */}
+              <section className="mt-5 overflow-hidden rounded-xl border border-[#e2e8f0]">
+                <h2 className="border-b border-[#e2e8f0] bg-[#f8fafc] px-4 py-2.5 text-sm font-bold text-[#0f172a]">
+                  এক নজরে {seoMeta.isNotice ? "নোটিশের তথ্য" : "নিয়োগ বিজ্ঞপ্তি"}
+                </h2>
+                <table className="w-full text-left text-sm">
+                  <tbody className="divide-y divide-[#f1f5f9]">
+                    <tr className="bg-white">
+                      <th scope="row" className="w-2/5 px-4 py-2.5 font-semibold text-[#475569]">
+                        প্রতিষ্ঠানের নাম
+                      </th>
+                      <td className="px-4 py-2.5 font-bold text-[#0f172a]">
+                        {seoMeta.orgName}
+                      </td>
+                    </tr>
+                    <tr className="bg-[#f8fafc]/60">
+                      <th scope="row" className="px-4 py-2.5 font-semibold text-[#475569]">
+                        পদসংখ্যা
+                      </th>
+                      <td className="px-4 py-2.5 font-semibold text-[#0f172a]">
+                        {job.vacancy_label || "মূল বিজ্ঞপ্তি দেখুন"}
+                      </td>
+                    </tr>
+                    <tr className="bg-white">
+                      <th scope="row" className="px-4 py-2.5 font-semibold text-[#475569]">
+                        শিক্ষাগত যোগ্যতা
+                      </th>
+                      <td className="px-4 py-2.5 text-[#0f172a]">
+                        {job.education_levels.length > 0
+                          ? job.education_levels.join(", ")
+                          : "বিজ্ঞপ্তি অনুযায়ী"}
+                      </td>
+                    </tr>
+                    {seoMeta.salaryLabel && (
+                      <tr className="bg-[#f8fafc]/60">
+                        <th scope="row" className="px-4 py-2.5 font-semibold text-[#475569]">
+                          বেতন স্কেল
+                        </th>
+                        <td className="px-4 py-2.5 font-semibold text-[#047857]">
+                          {seoMeta.salaryLabel}
+                        </td>
+                      </tr>
+                    )}
+                    <tr className="bg-white">
+                      <th scope="row" className="px-4 py-2.5 font-semibold text-[#475569]">
+                        আবেদনের শেষ সময়
+                      </th>
+                      <td className="px-4 py-2.5 font-bold text-amber-800">
+                        {job.deadline_text || "চলমান"}
+                      </td>
+                    </tr>
+                    <tr className="bg-[#f8fafc]/60">
+                      <th scope="row" className="px-4 py-2.5 font-semibold text-[#475569]">
+                        অফিসিয়াল আবেদন পোর্টাল
+                      </th>
+                      <td className="px-4 py-2.5">
+                        {directApplyUrl && directApplyHost ? (
+                          <a
+                            href={directApplyUrl}
+                            target="_blank"
+                            rel="nofollow noopener noreferrer"
+                            className="font-bold text-[#155a96] hover:underline"
+                          >
+                            {directApplyHost} ↗
+                          </a>
+                        ) : (
+                          <span className="text-[#475569]">নিচে মূল বিজ্ঞপ্তিতে দেখুন</span>
+                        )}
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </section>
 
               {/* Unique Editorial Analysis, Apply Steps & Exam Prep Guide */}
               <section className="mt-5 rounded-2xl border border-[#bfdbfe] bg-[#f8fbff] p-5">
@@ -473,13 +562,13 @@ export default async function JobDetailPage({
                           key={imgUrl}
                           href={ownImgUrl}
                           target="_blank"
-                          rel="noopener noreferrer"
+                          rel="nofollow noopener noreferrer"
                           className="group aspect-[4/3] overflow-hidden rounded-xl border border-[#e2e8f0] bg-[#f8fafc]"
                         >
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
                             src={ownImgUrl}
-                            alt={`বিজ্ঞপ্তির ছবি ${idx + 1}`}
+                            alt={`${job.title} - বিজ্ঞপ্তির ছবি ${idx + 1}`}
                             loading="lazy"
                             className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
                           />

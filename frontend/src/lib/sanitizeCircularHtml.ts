@@ -3,18 +3,23 @@ import type { JobDetail } from "./types";
 const COMPETITOR_IMG_HOST_RE =
   /https?:\/\/(?:i[0-3]\.wp\.com\/bdgovtjobnet[^"'?\s]*|[^"'?\s]*bdgovtjobnet[^"'?\s]*|[^"'?\s]*bdgovtjob\.net[^"'?\s]*)/gi;
 
+function decodeHtmlAmp(value: string): string {
+  return value.replace(/&(amp|#0*38|#x0*26);/gi, "&");
+}
+
 /**
  * Rewrites competitor-hosted circular image URLs to our own edge-cached image proxy
  * (`/api/image-proxy?u=...`) so zero `bdgovtjobnet6.wordpress.com` URLs appear in HTML or SEO tags.
  */
 export function rewriteToOwnImageProxy(url: string | null | undefined): string {
   if (!url) return "";
+  const cleaned = decodeHtmlAmp(url).trim();
   if (
-    /(?:i[0-3]\.wp\.com\/bdgovtjob|bdgovtjobnet|bdgovtjob\.net)/i.test(url)
+    /(?:i[0-3]\.wp\.com\/bdgovtjob|bdgovtjobnet|bdgovtjob\.net)/i.test(cleaned)
   ) {
-    return `/api/image-proxy?u=${encodeURIComponent(url.replace(/&amp;/g, "&"))}`;
+    return `/api/image-proxy?u=${encodeURIComponent(cleaned)}`;
   }
-  return url;
+  return cleaned;
 }
 
 /**
@@ -48,7 +53,7 @@ const INTERNAL_ROUTE_MAP: [RegExp, string][] = [
 
 function mapCompetitorHrefToLocal(href: string): string | null {
   try {
-    const parsed = new URL(href.replace(/&amp;/g, "&"));
+    const parsed = new URL(decodeHtmlAmp(href));
     if (!/(?:^|\.)bdgovtjob\.net$/i.test(parsed.hostname)) return null;
     for (const [re, localPath] of INTERNAL_ROUTE_MAP) {
       if (re.test(parsed.pathname)) {
@@ -101,7 +106,7 @@ export function extractDirectApplyUrl(job: JobDetail): string | null {
   const candidates: { url: string; score: number }[] = [];
 
   const addCandidate = (rawUrl: string, contextText = "") => {
-    const url = rawUrl.trim().replace(/&amp;/g, "&");
+    const url = decodeHtmlAmp(rawUrl.trim());
     if (!/^https?:\/\//i.test(url)) return;
     if (/\.pdf(?:$|\?)/i.test(url)) return;
     if (

@@ -111,8 +111,8 @@ const AFTERNOON_GUIDES = [
     tips: [
       "প্রতিটি নিয়োগের শিক্ষাগত যোগ্যতা ও জেলা কোটা ভালোভাবে যাচাই করে আবেদন করুন।",
       "বাংলা, ইংরেজি, গণিত ও সাধারণ জ্ঞানের বিগত ১০ বছরের প্রশ্নপত্র নিয়মিত সমাধান করুন।",
-      'টেলিটক অনলাইন আবেদনের আগে <a href="/tools?tab=photo">৩০০×৩০০ ছবি ও ৩০০×৮০ স্বাক্ষর</a> ঠিক মাপে প্রস্তুত রাখুন।',
-      'আবেদন ফি জমার আগে <a href="/tools?tab=sms">টেলিটক SMS জেনারেটর</a> দিয়ে নির্ভুল ফরম্যাট যাচাই করুন।',
+      'টেলিটক অনলাইন আবেদনের আগে <a href="/photo-resizer">৩০০×৩০০ ছবি ও ৩০০×৮০ স্বাক্ষর</a> ঠিক মাপে প্রস্তুত রাখুন।',
+      'আবেদন ফি জমার আগে <a href="/teletalk-sms">টেলিটক SMS জেনারেটর</a> দিয়ে নির্ভুল ফরম্যাট যাচাই করুন।',
     ],
     tags: ["সরকারি চাকরি", "চাকরি প্রস্তুতি", "নিয়োগ বিজ্ঞপ্তি ২০২৬"],
   },
@@ -126,7 +126,7 @@ const AFTERNOON_GUIDES = [
     tips: [
       "ব্যাংক পরীক্ষার জন্য ইংরেজি ভোকাবুলারি, অ্যানালিটিক্যাল ম্যাথ ও কম্পিউটার জ্ঞান সবচেয়ে বেশি গুরুত্বপূর্ণ।",
       "সমন্বিত ব্যাংক এবং প্রাইভেট ব্যাংকের পদের সিলেবাস আলাদাভাবে অনুশীলন করুন।",
-      'আপনার বয়সসীমা যাচাই করতে <a href="/tools?tab=age">বয়স ক্যালকুলেটর</a> ব্যবহার করুন।',
+      'আপনার বয়সসীমা যাচাই করতে <a href="/age-calculator">বয়স ক্যালকুলেটর</a> ব্যবহার করুন।',
     ],
     tags: ["ব্যাংক চাকরি", "ব্যাংক প্রস্তুতি", "bank job circular"],
   },
@@ -153,7 +153,7 @@ const AFTERNOON_GUIDES = [
       "সরকারি-বেসরকারি বিশ্ববিদ্যালয়, ক্যান্টনমেন্ট পাবলিক স্কুল ও কলেজে শিক্ষক, প্রভাষক এবং প্রশাসনিক পদে নিয়োগ বিজ্ঞপ্তি প্রকাশিত হয়েছে।",
     tips: [
       "শিক্ষকতা পদের জন্য একাডেমিক ফলাফল (CGPA), গবেষণা প্রকাশনা ও ডেমো ক্লাস উপস্থাপনা অত্যন্ত গুরুত্বপূর্ণ।",
-      'নিজের GPA/CGPA হিসাব করতে <a href="/tools?tab=gpa">GPA ক্যালকুলেটর</a> ব্যবহার করুন।',
+      'নিজের GPA/CGPA হিসাব করতে <a href="/gpa-calculator">GPA ক্যালকুলেটর</a> ব্যবহার করুন।',
       'সকল চলমান বিশ্ববিদ্যালয় ও স্কুল-কলেজের চাকরি দেখতে <a href="/category/education">বিশ্ববিদ্যালয় ও শিক্ষা</a> পেজ ভিজিট করুন।',
     ],
     tags: ["শিক্ষক নিয়োগ", "বিশ্ববিদ্যালয় চাকরি", "কলেজ নিয়োগ"],
@@ -180,9 +180,9 @@ const AFTERNOON_GUIDES = [
     intro:
       "টেলিটক পোর্টালে অনলাইন আবেদন করার সময় ছবি ও স্বাক্ষরের ভুল মাপ বা SMS ফি জমার ভুলের কারণে অনেকের আবেদন বাতিল হয়।",
     tips: [
-      'আবেদন শুরুর আগেই <a href="/tools?tab=photo">ছবি (৩০০×৩০০ px) ও স্বাক্ষর (৩০০×৮০ px)</a> রিসাইজ করে নিন।',
+      'আবেদন শুরুর আগেই <a href="/photo-resizer">ছবি (৩০০×৩০০ px) ও স্বাক্ষর (৩০০×৮০ px)</a> রিসাইজ করে নিন।',
       "ফরম সাবমিট করার ৭২ ঘণ্টার মধ্যে টেলিটক প্রিপেইড সিম থেকে ১৬২২২ নম্বরে ২টি SMS পাঠিয়ে ফি জমা দিন।",
-      'নির্ভুল SMS ফরম্যাট তৈরি করতে <a href="/tools?tab=sms">টেলিটক SMS জেনারেটর</a> ব্যবহার করুন।',
+      'নির্ভুল SMS ফরম্যাট তৈরি করতে <a href="/teletalk-sms">টেলিটক SMS জেনারেটর</a> ব্যবহার করুন।',
     ],
     tags: ["টেলিটক আবেদন", "অনলাইন আবেদন", "teletalk apply"],
   },
@@ -195,7 +195,7 @@ const AFTERNOON_GUIDES = [
       "দেশের শীর্ষ গ্রুপ অব কোম্পানি, ফার্মাসিউটিক্যালস ও গার্মেন্টস সেক্টরে অভিজ্ঞ ও ফ্রেশার উভয়ের জন্যই বড় সুযোগ রয়েছে।",
     tips: [
       "প্রতিটি পদের জন্য আলাদাভাবে কাস্টমাইজড সিভি তৈরি করুন এবং প্রাসঙ্গিক স্কিলগুলো উপরে রাখুন।",
-      'সরকারি চাকরির সাথে বেতন তুলনা করতে <a href="/tools?tab=salary">জাতীয় পে-স্কেল বেতন ক্যালকুলেটর</a> দেখে নিন।',
+      'সরকারি চাকরির সাথে বেতন তুলনা করতে <a href="/salary-calculator">জাতীয় পে-স্কেল বেতন ক্যালকুলেটর</a> দেখে নিন।',
       'আপনার শিক্ষাগত যোগ্যতা অনুযায়ী সব চাকরি একসাথে দেখতে <a href="/eligible-jobs">আমার যোগ্য চাকরি</a> পেজ ব্যবহার করুন।',
     ],
     tags: ["প্রাইভেট চাকরি", "কোম্পানি চাকরি", "বেতন হিসাব"],
@@ -292,7 +292,7 @@ Live site stats: ${liveStats.active_circulars || 286} active circulars, ${liveSt
 STRICT RULES:
 1. Write ONLY in crisp, natural, helpful Bengali (no robotic translation, no AI cliches).
 2. Ground EVERY job mention strictly in the REAL live jobs JSON below — never invent fake circulars or fake dates.
-3. Include clean semantic HTML inside "content_html" using <h2>, <h3>, <p>, <ul>, <ol>, <li>, <strong>, and internal <a> links to the exact "/jobs/..." URLs provided below plus helpful links to "/tools?tab=age", "/tools?tab=photo", "/tools?tab=sms", "/tools?tab=salary", "/eligible-jobs", "/notice-board", and "/saved-jobs".
+3. Include clean semantic HTML inside "content_html" using <h2>, <h3>, <p>, <ul>, <ol>, <li>, <strong>, and internal <a> links to the exact "/jobs/..." URLs provided below plus helpful links to "/age-calculator", "/photo-resizer", "/teletalk-sms", "/salary-calculator", "/eligible-jobs", "/notice-board", and "/saved-jobs".
 4. Write 650–900 words of genuinely useful exam preparation advice, eligibility tips, application checklist, and analysis of the real circulars below.
 5. Do NOT include <h1> or <html> or <body> tags inside "content_html". Do NOT include any <script> or inline styles.
 6. Return ONLY valid JSON matching this exact schema:

@@ -90,6 +90,18 @@ export function HomePortal({
     }
   }, []);
 
+  useEffect(() => {
+    const syncHash = () => {
+      if (window.location.hash === "#hot-jobs") {
+        setHotOnly(true);
+        setPage(1);
+      }
+    };
+    syncHash();
+    window.addEventListener("hashchange", syncHash);
+    return () => window.removeEventListener("hashchange", syncHash);
+  }, []);
+
   const toggleSave = useCallback((job: JobSummary) => {
     setTracked((prev) => {
       const next = { ...prev };
@@ -567,14 +579,9 @@ export function HomePortal({
               </h2>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {dashboard.types.map((t) => (
-                  <button
+                  <Link
                     key={t.id}
-                    type="button"
-                    onClick={() => {
-                      setSelectedType(t.id);
-                      setPage(1);
-                      window.scrollTo({ top: 0, behavior: "smooth" });
-                    }}
+                    href={`/category/${t.id}`}
                     className={`flex items-center gap-3 rounded-xl border p-3 text-left transition-colors ${
                       selectedType === t.id
                         ? "border-[#1e73be] bg-[#eff6ff]"
@@ -593,7 +600,7 @@ export function HomePortal({
                         {toBnDigits(t.total_source_count)}+
                       </div>
                     </div>
-                  </button>
+                  </Link>
                 ))}
               </div>
             </section>
@@ -717,42 +724,42 @@ export function HomePortal({
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <Link
-                  href="/tools?tab=age"
+                  href="/age-calculator"
                   className="flex items-center gap-2 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] p-2.5 text-xs font-bold text-[#1e293b] hover:border-[#1e73be] hover:text-[#1e73be]"
                 >
                   <Calculator className="h-4 w-4 shrink-0 text-[#1e73be]" />
                   বয়স ক্যালকুলেটর
                 </Link>
                 <Link
-                  href="/tools?tab=photo"
+                  href="/photo-resizer"
                   className="flex items-center gap-2 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] p-2.5 text-xs font-bold text-[#1e293b] hover:border-[#1e73be] hover:text-[#1e73be]"
                 >
                   <ImageIcon className="h-4 w-4 shrink-0 text-emerald-600" />
                   ছবি ও স্বাক্ষর
                 </Link>
                 <Link
-                  href="/tools?tab=salary"
+                  href="/salary-calculator"
                   className="flex items-center gap-2 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] p-2.5 text-xs font-bold text-[#1e293b] hover:border-[#1e73be] hover:text-[#1e73be]"
                 >
                   <Wallet className="h-4 w-4 shrink-0 text-amber-600" />
                   বেতন হিসাব
                 </Link>
                 <Link
-                  href="/tools?tab=sms"
+                  href="/teletalk-sms"
                   className="flex items-center gap-2 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] p-2.5 text-xs font-bold text-[#1e293b] hover:border-[#1e73be] hover:text-[#1e73be]"
                 >
                   <MessageSquare className="h-4 w-4 shrink-0 text-violet-600" />
                   টেলিটক SMS
                 </Link>
                 <Link
-                  href="/tools?tab=gpa"
+                  href="/gpa-calculator"
                   className="flex items-center gap-2 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] p-2.5 text-xs font-bold text-[#1e293b] hover:border-[#1e73be] hover:text-[#1e73be]"
                 >
                   <GraduationCap className="h-4 w-4 shrink-0 text-indigo-600" />
                   GPA ক্যালকুলেটর
                 </Link>
                 <Link
-                  href="/tools?tab=taka"
+                  href="/taka-in-words"
                   className="flex items-center gap-2 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] p-2.5 text-xs font-bold text-[#1e293b] hover:border-[#1e73be] hover:text-[#1e73be]"
                 >
                   <FileText className="h-4 w-4 shrink-0 text-rose-600" />
